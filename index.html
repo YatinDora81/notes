@@ -190,6 +190,8 @@
     .card:nth-child(6) { animation-delay: .50s; }
     .card:nth-child(7) { animation-delay: .57s; }
     .card:nth-child(8) { animation-delay: .64s; }
+    .card:nth-child(9) { animation-delay: .71s; }
+    .card:nth-child(10) { animation-delay: .78s; }
 
     .card:hover {
       transform: translateY(-6px) scale(1.02);
@@ -408,50 +410,7 @@
 
     <div class="grid">
 
-      <a href="elastic-search.html" class="card" data-accent="yellow">
-        <div class="card-top">
-          <div class="icon">&#x1F50D;</div>
-          <span class="tag">Search</span>
-        </div>
-        <div class="card-body">
-          <div class="label">Elastic Search</div>
-          <div class="desc">Full-text search, analytics & distributed indexing</div>
-        </div>
-        <div class="card-footer">
-          <span class="explore-text">Explore</span>
-          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </div>
-      </a>
-
-      <a href="fastapi.html" class="card" data-accent="green">
-        <div class="card-top">
-          <div class="icon">&#x26A1;</div>
-          <span class="tag">Python</span>
-        </div>
-        <div class="card-body">
-          <div class="label">FastAPI</div>
-          <div class="desc">High-performance async Python web framework</div>
-        </div>
-        <div class="card-footer">
-          <span class="explore-text">Explore</span>
-          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </div>
-      </a>
-
-      <a href="gin.html" class="card" data-accent="cyan">
-        <div class="card-top">
-          <div class="icon">&#x1F378;</div>
-          <span class="tag">Go</span>
-        </div>
-        <div class="card-body">
-          <div class="label">Gin</div>
-          <div class="desc">Blazing-fast HTTP web framework for Go</div>
-        </div>
-        <div class="card-footer">
-          <span class="explore-text">Explore</span>
-          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </div>
-      </a>
+      <!-- ===== Go ===== -->
 
       <a href="golang.html" class="card" data-accent="blue">
         <div class="card-top">
@@ -483,14 +442,61 @@
         </div>
       </a>
 
-      <a href="graphql.html" class="card" data-accent="pink">
+      <a href="golang_grpc.html" class="card" data-accent="cyan">
         <div class="card-top">
-          <div class="icon">&#x25C8;</div>
-          <span class="tag">API</span>
+          <div class="icon">&#x1F4E1;</div>
+          <span class="tag">Go</span>
         </div>
         <div class="card-body">
-          <div class="label">GraphQL</div>
-          <div class="desc">Flexible query language for your APIs</div>
+          <div class="label">gRPC &amp; Protobuf</div>
+          <div class="desc">Protocol Buffers, gRPC services, streaming &amp; production patterns in Go</div>
+        </div>
+        <div class="card-footer">
+          <span class="explore-text">Explore</span>
+          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </div>
+      </a>
+
+      <a href="gin.html" class="card" data-accent="cyan">
+        <div class="card-top">
+          <div class="icon">&#x1F378;</div>
+          <span class="tag">Go</span>
+        </div>
+        <div class="card-body">
+          <div class="label">Gin</div>
+          <div class="desc">Blazing-fast HTTP web framework for Go</div>
+        </div>
+        <div class="card-footer">
+          <span class="explore-text">Explore</span>
+          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </div>
+      </a>
+
+      <!-- ===== Infrastructure ===== -->
+
+      <a href="kafka.html" class="card" data-accent="orange">
+        <div class="card-top">
+          <div class="icon">&#x1F4E8;</div>
+          <span class="tag">Streaming</span>
+        </div>
+        <div class="card-body">
+          <div class="label">Kafka</div>
+          <div class="desc">Distributed event streaming platform</div>
+        </div>
+        <div class="card-footer">
+          <span class="explore-text">Explore</span>
+          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </div>
+      </a>
+
+      <a href="elastic-search.html" class="card" data-accent="yellow">
+        <div class="card-top">
+          <div class="icon">&#x1F50D;</div>
+          <span class="tag">Search</span>
+        </div>
+        <div class="card-body">
+          <div class="label">Elastic Search</div>
+          <div class="desc">Full-text search, analytics & distributed indexing</div>
         </div>
         <div class="card-footer">
           <span class="explore-text">Explore</span>
@@ -513,14 +519,16 @@
         </div>
       </a>
 
-      <a href="kafka.html" class="card" data-accent="orange">
+      <!-- ===== Rest ===== -->
+
+      <a href="graphql.html" class="card" data-accent="pink">
         <div class="card-top">
-          <div class="icon">&#x1F4E8;</div>
-          <span class="tag">Streaming</span>
+          <div class="icon">&#x25C8;</div>
+          <span class="tag">API</span>
         </div>
         <div class="card-body">
-          <div class="label">Kafka</div>
-          <div class="desc">Distributed event streaming platform</div>
+          <div class="label">GraphQL</div>
+          <div class="desc">Flexible query language for your APIs</div>
         </div>
         <div class="card-footer">
           <span class="explore-text">Explore</span>
@@ -536,6 +544,21 @@
         <div class="card-body">
           <div class="label">Python</div>
           <div class="desc">Versatile language for everything from web to AI</div>
+        </div>
+        <div class="card-footer">
+          <span class="explore-text">Explore</span>
+          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </div>
+      </a>
+
+      <a href="fastapi.html" class="card" data-accent="green">
+        <div class="card-top">
+          <div class="icon">&#x26A1;</div>
+          <span class="tag">Python</span>
+        </div>
+        <div class="card-body">
+          <div class="label">FastAPI</div>
+          <div class="desc">High-performance async Python web framework</div>
         </div>
         <div class="card-footer">
           <span class="explore-text">Explore</span>
