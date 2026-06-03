@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Performance — From Metrics to Money</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #09090b; --surface: #0c0c0e; --card: #111113;
+    --border: #1e1e22; --border2: #27272a;
+    --text: #fafafa; --muted: #a1a1aa; --dim: #71717a;
+    --accent: #22d3ee; --accent2: #f472b6;
+    --green: #22c55e; --yellow: #eab308; --orange: #f97316;
+    --purple: #a78bfa; --pink: #ec4899; --sky: #38bdf8;
+    --red: #ef4444;
+    --sidebar-w: 300px;
+    --sidebar-bg: linear-gradient(180deg, #0f0f12 0%, #0a0a0d 100%);
+    --sidebar-accent: rgba(34,211,238,0.08);
+    --radius: 8px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-padding-top: 24px; scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.75;
+    font-size: 15px; -webkit-font-smoothing: antialiased;
+  }
+
+  /* ========== SIDEBAR ========== */
+  .sidebar {
+    position: fixed; top: 0; left: 0;
+    width: var(--sidebar-w); height: 100vh;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 0; z-index: 100;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    display: flex; flex-direction: column;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  .sidebar-header {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: #0f0f12; z-index: 2;
+  }
+  .sidebar-logo {
+    font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sidebar-logo .icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), #0891b2);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: #000;
+    flex-shrink: 0;
+  }
+  .sidebar-logo .dim { color: var(--dim); font-weight: 400; font-size: 0.8rem; }
+  .sidebar-sub { color: var(--dim); font-size: 0.72rem; margin-top: 6px; letter-spacing: 0.4px; }
+
+  .sidebar-nav { flex: 1; padding: 12px 0 24px; overflow-y: auto; }
+  .nav-group { margin-bottom: 4px; }
+  .nav-group-title {
+    font-size: 0.66rem; text-transform: uppercase; letter-spacing: 1.6px;
+    color: var(--dim); padding: 18px 20px 6px; font-weight: 600;
+  }
+  .sidebar a {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 20px 7px 24px; color: var(--muted);
+    text-decoration: none; font-size: 0.8rem; font-weight: 450;
+    transition: all 0.15s ease; border-left: 2px solid transparent;
+    margin: 0 8px 0 0; border-radius: 0 6px 6px 0;
+    line-height: 1.4;
+  }
+  .sidebar a:hover {
+    color: var(--text); background: rgba(255,255,255,0.03);
+    border-left-color: var(--border2);
+  }
+  .sidebar a.active {
+    color: var(--accent);
+    background: var(--sidebar-accent);
+    border-left-color: var(--accent);
+    font-weight: 550;
+  }
+
+  /* ========== MAIN CONTENT ========== */
+  .main-wrapper {
+    margin-left: var(--sidebar-w);
+    display: flex; justify-content: center;
+    min-height: 100vh;
+  }
+  .main {
+    width: 100%; max-width: 860px;
+    padding: 48px 40px 120px;
+  }
+
+  /* ========== TYPOGRAPHY ========== */
+  h1 {
+    font-size: 2.6rem; font-weight: 800; letter-spacing: -1.5px;
+    margin-bottom: 8px; line-height: 1.1;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--sky) 40%, var(--purple) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--dim); font-size: 1.05rem; margin-bottom: 40px; font-weight: 400; }
+  .lead {
+    color: var(--muted); font-size: 1.02rem; line-height: 1.8;
+    padding: 18px 22px; border-left: 3px solid var(--accent);
+    background: rgba(34,211,238,0.04); border-radius: 0 var(--radius) var(--radius) 0;
+    margin-bottom: 32px;
+  }
+
+  h2 {
+    font-size: 1.6rem; font-weight: 700; color: var(--text);
+    margin: 64px 0 12px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--border); letter-spacing: -0.5px;
+    scroll-margin-top: 24px;
+  }
+  h2 .section-num { color: var(--accent); font-weight: 800; margin-right: 6px; }
+
+  h3 {
+    font-size: 1.18rem; color: var(--text); margin: 32px 0 10px;
+    font-weight: 600; letter-spacing: -0.3px;
+    scroll-margin-top: 24px;
+  }
+  h3::before { content: ''; display: inline-block; width: 3px; height: 16px; background: var(--green); border-radius: 2px; margin-right: 10px; vertical-align: middle; }
+
+  h4 {
+    font-size: 0.98rem; color: var(--yellow); margin: 22px 0 8px;
+    font-weight: 600; letter-spacing: 0.1px;
+  }
+  p { margin: 10px 0; color: var(--muted); }
+
+  /* ========== CODE ========== */
+  pre {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    overflow-x: auto; margin: 14px 0 18px;
+    font-size: 0.84rem; line-height: 1.65;
+  }
+  pre code {
+    color: var(--text);
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.84rem;
+  }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(34,211,238,0.08); padding: 2px 7px; border-radius: 5px;
+    font-size: 0.84em; color: var(--accent); font-weight: 500;
+  }
+  pre code { background: none; padding: 0; font-weight: 400; }
+  .kw { color: var(--accent2); font-weight: 600; }
+  .fn { color: #d2a8ff; }
+  .str { color: #a5d6ff; }
+  .cm { color: #545460; font-style: italic; }
+  .ty { color: var(--accent); }
+  .num { color: #79c0ff; }
+  .op { color: var(--accent2); }
+
+  /* ========== CALLOUT BOXES ========== */
+  .info-box, .warn-box, .tip-box, .vp-box {
+    padding: 16px 20px; border-radius: var(--radius);
+    margin: 18px 0; border: 1px solid var(--border);
+  }
+  .info-box {
+    border-left: 3px solid var(--accent);
+    background: rgba(34,211,238,0.04);
+  }
+  .warn-box {
+    border-left: 3px solid var(--yellow);
+    background: rgba(234,179,8,0.04);
+  }
+  .tip-box {
+    border-left: 3px solid var(--green);
+    background: rgba(34,197,94,0.04);
+  }
+  .vp-box {
+    border-left: 3px solid var(--purple);
+    background: rgba(167,139,250,0.05);
+  }
+  .box-title { font-weight: 650; margin-bottom: 6px; color: var(--text); font-size: 0.92rem; display: flex; align-items: center; gap: 8px; }
+
+  /* ========== METRIC CARDS ========== */
+  .metric-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin: 18px 0 24px;
+  }
+  .metric-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .metric-card .label { font-size: 0.7rem; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .metric-card .value { font-size: 1.4rem; font-weight: 800; margin-top: 4px; }
+  .metric-card .desc { font-size: 0.78rem; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .metric-card.good .value { color: var(--green); }
+  .metric-card.warn .value { color: var(--yellow); }
+  .metric-card.bad  .value { color: var(--red); }
+  .metric-card.info .value { color: var(--accent); }
+
+  /* ========== TABLE ========== */
+  .table-wrap { overflow-x: auto; margin: 14px 0; }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th {
+    background: var(--card); color: var(--text); text-align: left;
+    padding: 10px 14px; border: 1px solid var(--border);
+    font-weight: 600; font-size: 0.82rem;
+  }
+  td {
+    padding: 10px 14px; border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  td code { font-size: 0.78em; }
+
+  /* ========== BADGES ========== */
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 9999px;
+    font-size: 0.68rem; font-weight: 600; margin: 0 3px;
+    letter-spacing: 0.3px; vertical-align: middle;
+  }
+  .b-good { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+  .b-warn { background: rgba(234,179,8,0.12); color: var(--yellow); border: 1px solid rgba(234,179,8,0.25); }
+  .b-bad  { background: rgba(239,68,68,0.12); color: var(--red);    border: 1px solid rgba(239,68,68,0.25); }
+  .b-info { background: rgba(34,211,238,0.1); color: var(--accent);  border: 1px solid rgba(34,211,238,0.25); }
+  .b-purple { background: rgba(167,139,250,0.1); color: var(--purple); border: 1px solid rgba(167,139,250,0.25); }
+
+  ul, ol { margin: 10px 0 10px 22px; }
+  li { margin: 4px 0; color: var(--muted); }
+  li strong { color: var(--text); font-weight: 600; }
+  strong { color: var(--text); font-weight: 600; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+  /* ========== TIMELINE / WATERFALL ========== */
+  .waterfall {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+  }
+  .waterfall .row { display: grid; grid-template-columns: 140px 1fr 60px; gap: 10px; align-items: center; margin: 4px 0; }
+  .waterfall .lbl { color: var(--muted); }
+  .waterfall .bar { height: 14px; border-radius: 3px; }
+  .waterfall .ms  { text-align: right; color: var(--dim); font-size: 0.72rem; }
+  .b-html { background: linear-gradient(90deg, #22d3ee, #0891b2); }
+  .b-css  { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+  .b-js   { background: linear-gradient(90deg, #fbbf24, #d97706); }
+  .b-img  { background: linear-gradient(90deg, #22c55e, #15803d); }
+  .b-font { background: linear-gradient(90deg, #f472b6, #db2777); }
+
+  /* ========== KEY-VALUE LIST ========== */
+  .kv {
+    display: grid; grid-template-columns: 200px 1fr; gap: 8px 18px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px; margin: 14px 0;
+    font-size: 0.88rem;
+  }
+  .kv .k { color: var(--accent); font-weight: 600; }
+  .kv .v { color: var(--muted); }
+
+  /* ========== TOP NAV BACK ========== */
+  .back-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--dim); text-decoration: none; font-size: 0.82rem;
+    margin-bottom: 24px; padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ========== MOBILE ========== */
+  .mobile-header {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 56px; z-index: 200;
+    background: rgba(9,9,11,0.92);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    align-items: center; justify-content: space-between;
+  }
+  .mobile-header .brand { font-weight: 700; color: var(--text); font-size: 0.95rem; }
+  .hamburger {
+    background: none; border: none; color: var(--text);
+    cursor: pointer; padding: 8px;
+  }
+  @media (max-width: 900px) {
+    .mobile-header { display: flex; }
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+      top: 56px; height: calc(100vh - 56px);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main-wrapper { margin-left: 0; padding-top: 56px; }
+    .main { padding: 24px 18px 80px; }
+    h1 { font-size: 2rem; }
+    .kv { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Mobile header -->
+<div class="mobile-header">
+  <span class="brand">Web Performance</span>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+</div>
+
+<!-- ========================================================== -->
+<!-- SIDEBAR                                                     -->
+<!-- ========================================================== -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">
+      <div class="icon">&#9889;</div>
+      <div>
+        <div>Web Performance</div>
+        <div class="dim">From Metrics to Money</div>
+      </div>
+    </div>
+    <div class="sidebar-sub">Executive Deep Dive &middot; ~6h course distilled</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group">
+      <div class="nav-group-title">01 &middot; Introduction</div>
+      <a href="#intro">Course Overview</a>
+      <a href="#project-setup">Example Project</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">02 &middot; Why It Matters</div>
+      <a href="#user-expect">User Expectations</a>
+      <a href="#seo-ads">SEO &amp; Advertising</a>
+      <a href="#waterfall">Waterfall Charts</a>
+      <a href="#legacy-metrics">DOMContentLoaded &amp; Load</a>
+      <a href="#legacy-problem">The Problem with Legacy</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">03 &middot; Core Web Vitals</div>
+      <a href="#lcp">LCP &middot; Largest Contentful Paint</a>
+      <a href="#cls">CLS &middot; Cumulative Layout Shift</a>
+      <a href="#cls-qa">CLS Q&amp;A</a>
+      <a href="#flame">Flame Charts</a>
+      <a href="#inp">INP &middot; Interaction to Next Paint</a>
+      <a href="#fid">FID (legacy)</a>
+      <a href="#ttfb">TTFB &middot; Time to First Byte</a>
+      <a href="#fcp">FCP &middot; First Contentful Paint</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">04 &middot; Capturing Metrics</div>
+      <a href="#perf-api">Performance API</a>
+      <a href="#perf-observer">PerformanceObserver</a>
+      <a href="#browser-support">Browser Support</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">05 &middot; Testing &amp; Tools</div>
+      <a href="#testing">Testing Approaches</a>
+      <a href="#stats">Statistics &amp; Percentiles</a>
+      <a href="#lighthouse">Google Lighthouse</a>
+      <a href="#perf-tab">Performance Tab</a>
+      <a href="#wv-ext">Web Vitals Extension</a>
+      <a href="#crux">Chrome UX Report</a>
+      <a href="#wpt">WebPageTest.org</a>
+      <a href="#rum">Real User Monitoring</a>
+      <a href="#request-metrics">Request Metrics</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">06 &middot; Setting Goals</div>
+      <a href="#how-fast">How Fast Is Fast Enough?</a>
+      <a href="#determining">Determining Goals</a>
+      <a href="#understand-users">Understanding Your Users</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">07 &middot; Improve TTFB</div>
+      <a href="#improving-perf">Performance Improvement Loop</a>
+      <a href="#baseline-ttfb">Baseline TTFB</a>
+      <a href="#compression">Gzip &amp; Brotli</a>
+      <a href="#protocols">HTTP/1.1 vs /2 vs /3</a>
+      <a href="#http23">Using HTTP/2 &amp; /3</a>
+      <a href="#host-capacity">Host Capacity &amp; CDNs</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">08 &middot; Improve FCP</div>
+      <a href="#baseline-fcp">Baseline FCP</a>
+      <a href="#seq-chains">Sequence Chains</a>
+      <a href="#preload">Preloading Resources</a>
+      <a href="#lazy-script">Lazy Loading Scripts</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">09 &middot; Improve LCP</div>
+      <a href="#baseline-lcp">Baseline LCP</a>
+      <a href="#lazy-img">Lazy Loading Images</a>
+      <a href="#eager">Eager Loading</a>
+      <a href="#img-formats">Image Formats</a>
+      <a href="#responsive-img">Responsive Images</a>
+      <a href="#optimize-img">Optimizing Images</a>
+      <a href="#caching">Caching</a>
+      <a href="#cache-headers">Enabling Cache Headers</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">10 &middot; Improve CLS &amp; INP</div>
+      <a href="#layout-hints">Layout Size Hints</a>
+      <a href="#improve-inp">Improving INP</a>
+      <a href="#yield">Yielding the Main Thread</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">11 &middot; Wrap-up</div>
+      <a href="#wrapup">Executive Summary</a>
+      <a href="#vp-cheatsheet">VP Cheatsheet</a>
+    </div>
+  </nav>
+</aside>
+
+<!-- ========================================================== -->
+<!-- MAIN CONTENT                                                -->
+<!-- ========================================================== -->
+<div class="main-wrapper">
+<main class="main">
+
+  <a href="index.html" class="back-link">&larr; Back to Notes</a>
+
+  <h1>Web Performance</h1>
+  <p class="subtitle">A complete executive deep-dive on Core Web Vitals, measurement, and optimization &mdash; written for a VP who needs the full picture, not buzzwords.</p>
+
+  <div class="lead">
+    <strong>Why this matters at the executive level:</strong> performance is not a developer hobby. It is a measurable lever on revenue, SEO ranking, ad CPMs, conversion, bounce, and brand perception. Every 100&nbsp;ms slower has been correlated with measurable drops in conversion at Amazon, Walmart, Pinterest, BBC, and others. This page explains every metric, every tool, and every optimization technique &mdash; in business language and engineering depth.
+  </div>
+
+  <!-- ========================================================== -->
+  <h2 id="intro"><span class="section-num">01.</span> Introduction &amp; Course Overview</h2>
+
+  <p>The course this page summarizes (Todd Gardner, Frontend Masters) is structured around a single loop you will repeat forever inside your engineering organization:</p>
+
+  <ol>
+    <li><strong>Measure</strong> &mdash; capture real user data, not lab opinions.</li>
+    <li><strong>Diagnose</strong> &mdash; find the metric that is hurting the worst user experience.</li>
+    <li><strong>Fix</strong> &mdash; apply the smallest change that moves that metric.</li>
+    <li><strong>Re-measure</strong> &mdash; confirm impact in production, not on a developer laptop.</li>
+  </ol>
+
+  <p>Performance work fails in two predictable ways inside companies:</p>
+  <ul>
+    <li><strong>"We don't have data"</strong> &mdash; teams optimize whatever feels slow on a fast MacBook on office Wi-Fi. That is not your user.</li>
+    <li><strong>"We optimized averages"</strong> &mdash; the average user is fine; the slow tail (p75/p95) is where churn lives. Google ranks on p75.</li>
+  </ul>
+
+  <h3 id="project-setup">The Example Project &mdash; "Developer Stickers Online"</h3>
+  <p>The course uses a fictional e-commerce site that demonstrates the three universally painful patterns:</p>
+  <ul>
+    <li><strong>Slow-loading hero images</strong> &mdash; the largest above-the-fold visual takes 3+ seconds. (Hurts LCP.)</li>
+    <li><strong>Unpredictable layout changes</strong> &mdash; images and ads pop in and shove the page around. (Hurts CLS.)</li>
+    <li><strong>Delayed button clicks</strong> &mdash; the user clicks "Add to Cart" and nothing visibly happens for ~500&nbsp;ms. (Hurts INP.)</li>
+  </ul>
+  <p>These are the three categories Google rewards or penalizes you for. Memorize this triad: <strong>render speed, visual stability, responsiveness</strong>.</p>
+
+  <!-- ========================================================== -->
+  <h2 id="user-expect"><span class="section-num">02.</span> Importance of Web Performance</h2>
+
+  <h3 id="user-expect-sub">User Expectations of Performance</h3>
+  <p>There are three independent reasons performance matters: <strong>user experience</strong>, <strong>SEO</strong>, and <strong>online advertising</strong>. They reinforce each other &mdash; a faster site ranks higher, gets more traffic, converts that traffic better, and pays less per ad click.</p>
+
+  <p>Research on user perception (Nielsen, Akamai, Google) consistently lands on roughly these numbers:</p>
+
+  <div class="metric-grid">
+    <div class="metric-card good">
+      <div class="label">&lt; 1 second</div>
+      <div class="value">Instant</div>
+      <div class="desc">Feels seamless. User flow is uninterrupted.</div>
+    </div>
+    <div class="metric-card warn">
+      <div class="label">1&ndash;3 seconds</div>
+      <div class="value">Noticeable</div>
+      <div class="desc">User waits but stays engaged.</div>
+    </div>
+    <div class="metric-card bad">
+      <div class="label">3&ndash;10 seconds</div>
+      <div class="value">Annoyed</div>
+      <div class="desc">Bounce rate climbs steeply. Trust drops.</div>
+    </div>
+    <div class="metric-card bad">
+      <div class="label">&gt; 10 seconds</div>
+      <div class="value">Abandoned</div>
+      <div class="desc">User assumes failure and leaves.</div>
+    </div>
+  </div>
+
+  <p>Often-cited statistics:</p>
+  <ul>
+    <li><strong>53%</strong> of mobile users abandon a site that takes more than 3 seconds to load (Google/SOASTA).</li>
+    <li>A <strong>1 second delay</strong> in page response reduces conversions by ~7% (Akamai).</li>
+    <li>Amazon famously calculated that <strong>100&nbsp;ms of latency cost them ~1% in sales</strong>.</li>
+    <li>Pinterest reduced perceived wait by 40% and saw a 15% jump in both SEO traffic and signups.</li>
+  </ul>
+
+  <h3 id="seo-ads">Performance Benefits, SEO &amp; Advertising</h3>
+
+  <h4>SEO ranking</h4>
+  <p>Since 2021, Google's <strong>Page Experience signal</strong> uses Core Web Vitals (LCP, CLS, INP) as a ranking factor. Specifically:</p>
+  <ul>
+    <li>Google measures the <strong>75th percentile</strong> of real users in the field (via Chrome User Experience Report).</li>
+    <li>A URL passes a metric only if 75% of visits meet the "Good" threshold.</li>
+    <li>A page must pass <strong>all three</strong> to earn the "Good URL" classification.</li>
+    <li>Failing pages do not get a hard penalty but lose to comparable competitors that do pass &mdash; especially on competitive queries.</li>
+  </ul>
+
+  <h4>Online advertising</h4>
+  <ul>
+    <li><strong>Google Ads Quality Score</strong> incorporates landing page experience, which leans on the same vitals. Better vitals = lower CPC for the same ad position.</li>
+    <li>Slower landing pages have higher <strong>bounce-back-to-SERP</strong> rates, which Google interprets as a poor ad and penalizes future auctions.</li>
+    <li>For programmatic display, slow pages reduce <strong>viewable impressions</strong> &mdash; ads that never render don't earn revenue. Publishers commonly see 5&ndash;10% revenue uplift just from fixing CLS-driven ad layout instability.</li>
+  </ul>
+
+  <div class="vp-box">
+    <div class="box-title">VP take-away</div>
+    Performance shows up on three lines of the P&amp;L: acquisition cost (ads), organic traffic (SEO), and conversion (UX). A 200&nbsp;ms improvement is usually cheaper to ship than a 1% paid-media increase &mdash; and compounds forever.
+  </div>
+
+  <h3 id="waterfall">Waterfall Charts</h3>
+  <p>A <strong>waterfall chart</strong> is the foundational visualization for understanding how a page loads. Each row is one network request; the row's position shows when it started and how long it took. Stacked vertically, the rows reveal <strong>sequential dependencies</strong> (what was blocking what) and <strong>parallelism</strong> (what loaded simultaneously).</p>
+
+  <div class="waterfall">
+    <div class="row"><span class="lbl">index.html</span><div class="bar b-html" style="margin-left:0; width:14%;"></div><span class="ms">280ms</span></div>
+    <div class="row"><span class="lbl">main.css</span><div class="bar b-css" style="margin-left:14%; width:10%;"></div><span class="ms">200ms</span></div>
+    <div class="row"><span class="lbl">app.js</span><div class="bar b-js" style="margin-left:14%; width:22%;"></div><span class="ms">440ms</span></div>
+    <div class="row"><span class="lbl">fonts.woff2</span><div class="bar b-font" style="margin-left:24%; width:14%;"></div><span class="ms">280ms</span></div>
+    <div class="row"><span class="lbl">hero.jpg</span><div class="bar b-img" style="margin-left:36%; width:28%;"></div><span class="ms">560ms</span></div>
+    <div class="row"><span class="lbl">analytics.js</span><div class="bar b-js" style="margin-left:36%; width:8%;"></div><span class="ms">160ms</span></div>
+  </div>
+
+  <p>A waterfall makes three things obvious:</p>
+  <ul>
+    <li><strong>What is on the critical path</strong> &mdash; the longest sequence of dependencies that must complete before the user sees content.</li>
+    <li><strong>Where the gaps are</strong> &mdash; empty space between requests means the browser was idle, often waiting for the parser to discover the next resource.</li>
+    <li><strong>What is wasting bandwidth</strong> &mdash; long bars on third-party scripts or oversized images that delay everything else.</li>
+  </ul>
+
+  <h3 id="legacy-metrics">Measuring DOMContentLoaded &amp; Load Events</h3>
+
+  <p>Two original browser events were the first generation of "page is ready" signals:</p>
+
+  <div class="kv">
+    <div class="k">DOMContentLoaded</div>
+    <div class="v">Fires when the initial HTML document has been completely parsed and synchronous &lt;script&gt; tags have executed. Stylesheets, images, and subframes are NOT required.</div>
+    <div class="k">load</div>
+    <div class="v">Fires when the entire page, including all dependent resources (images, stylesheets, scripts, iframes), has finished downloading and rendering.</div>
+  </div>
+
+<pre><code><span class="cm">// Legacy way to measure</span>
+document.addEventListener(<span class="str">'DOMContentLoaded'</span>, () =&gt; {
+  console.log(<span class="str">'DOM ready at'</span>, performance.now());
+});
+window.addEventListener(<span class="str">'load'</span>, () =&gt; {
+  console.log(<span class="str">'Page fully loaded at'</span>, performance.now());
+});</code></pre>
+
+  <h3 id="legacy-problem">The Problem with Legacy Metrics</h3>
+  <p>These metrics were honest in 2005 when pages were static. In 2010+ the web moved to <strong>client-side rendering</strong> (React, Vue, Angular). Now:</p>
+  <ul>
+    <li><code>DOMContentLoaded</code> fires when the HTML &mdash; basically <code>&lt;div id="root"&gt;&lt;/div&gt;</code> &mdash; finishes parsing. The user sees nothing.</li>
+    <li><code>load</code> fires after JS bundles download, but well before React has actually mounted and rendered the UI.</li>
+    <li>Single-page apps perform "navigation" without firing either event again, so all subsequent screens are invisible to these metrics.</li>
+  </ul>
+
+  <div class="warn-box">
+    <div class="box-title">Why this matters strategically</div>
+    Any dashboard, vendor, or report still anchored on <code>load</code>/<code>DOMContentLoaded</code> is measuring the wrong thing. Modern decisions must use <strong>Core Web Vitals</strong>, which measure what the user actually <em>experiences</em>, not what the browser internally <em>finished</em>.
+  </div>
+
+  <!-- ========================================================== -->
+  <h2 id="core-vitals"><span class="section-num">03.</span> Core Web Vitals &amp; Other Performance Metrics</h2>
+
+  <p>Core Web Vitals (CWV) are Google's three user-experience metrics that gate Search ranking. Each metric is bucketed into Good / Needs Improvement / Poor based on the <strong>p75 of real users</strong>.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Metric</th><th>What it captures</th><th>Good</th><th>Needs work</th><th>Poor</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>LCP</strong></td><td>Render speed of biggest visual</td><td>&le; 2.5s</td><td>&le; 4.0s</td><td>&gt; 4.0s</td></tr>
+      <tr><td><strong>CLS</strong></td><td>Visual stability</td><td>&le; 0.1</td><td>&le; 0.25</td><td>&gt; 0.25</td></tr>
+      <tr><td><strong>INP</strong></td><td>Interaction responsiveness</td><td>&le; 200ms</td><td>&le; 500ms</td><td>&gt; 500ms</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <!-- ========== LCP ========== -->
+  <h3 id="lcp">Largest Contentful Paint (LCP)</h3>
+
+  <p><strong>What it measures:</strong> the time from navigation start to when the largest content element visible in the viewport is rendered. It is a proxy for "when did the user perceive the main content?"</p>
+
+  <h4>What counts as the "largest element"?</h4>
+  <ul>
+    <li><code>&lt;img&gt;</code> and <code>&lt;image&gt;</code> inside SVG</li>
+    <li><code>&lt;video&gt;</code> poster images</li>
+    <li>Elements with a <code>background-image</code> loaded via <code>url()</code> (gradients do not count)</li>
+    <li>Block-level text nodes</li>
+  </ul>
+
+  <h4>Rules &amp; gotchas</h4>
+  <ul>
+    <li>Only the <strong>visible area</strong> at first paint is considered. An element bigger than the viewport is capped at the viewport size.</li>
+    <li>If the largest element changes as the page loads, the latest valid candidate wins &mdash; until the user interacts (scroll, click, keypress). The first interaction <strong>freezes</strong> the LCP value.</li>
+    <li>CSS-applied opacity 0 or transforms that move it out of view exclude an element.</li>
+    <li>Background images loaded with <code>background: url(...)</code> count; CSS gradients do not.</li>
+  </ul>
+
+  <h4>The four phases of LCP</h4>
+  <p>To diagnose LCP you must decompose it. Google divides LCP into four sub-phases &mdash; fixing the biggest phase first gives the biggest win:</p>
+  <ol>
+    <li><strong>TTFB (Time to First Byte)</strong> &mdash; server response time.</li>
+    <li><strong>Resource Load Delay</strong> &mdash; gap between TTFB and when the LCP resource starts downloading.</li>
+    <li><strong>Resource Load Duration</strong> &mdash; how long the LCP image/file took to download.</li>
+    <li><strong>Element Render Delay</strong> &mdash; gap between the resource finishing and the browser actually painting it.</li>
+  </ol>
+
+<pre><code><span class="cm">// Measuring LCP with the PerformanceObserver API</span>
+<span class="kw">const</span> observer = <span class="kw">new</span> <span class="fn">PerformanceObserver</span>((list) =&gt; {
+  <span class="kw">for</span> (<span class="kw">const</span> entry <span class="kw">of</span> list.getEntries()) {
+    console.log(<span class="str">'LCP candidate:'</span>, entry.startTime, entry.element);
+  }
+});
+observer.observe({ type: <span class="str">'largest-contentful-paint'</span>, buffered: <span class="kw">true</span> });</code></pre>
+
+  <div class="info-box">
+    <div class="box-title">Targets</div>
+    <strong>Good: &le; 2.5s</strong> at p75. Above 4.0s is "Poor" and meaningfully hurts ranking. For e-commerce hero pages, world-class teams target sub-1.8s on 4G.
+  </div>
+
+  <!-- ========== CLS ========== -->
+  <h3 id="cls">Cumulative Layout Shift (CLS)</h3>
+
+  <p><strong>What it measures:</strong> how much visible content unexpectedly moves around during the lifetime of the page. CLS rewards <em>visual stability</em>. A shift counts only if the element was previously visible.</p>
+
+  <h4>How CLS is calculated</h4>
+  <p>For every layout-shift event, Google computes:</p>
+  <p><code>shift_score = impact_fraction &times; distance_fraction</code></p>
+  <ul>
+    <li><strong>Impact fraction</strong> &mdash; combined visible area of elements that moved, divided by viewport area.</li>
+    <li><strong>Distance fraction</strong> &mdash; largest distance any moved element traveled, divided by the larger viewport dimension (height for vertical shifts, width for horizontal).</li>
+  </ul>
+  <p>CLS sums shift scores within a 5-second <strong>session window</strong>, then takes the <strong>worst window</strong> on the page. This stops long-lived pages from accumulating noise.</p>
+
+  <h4>Common causes</h4>
+  <ul>
+    <li>Images without width/height attributes &mdash; layout collapses, then grows when the image loads.</li>
+    <li>Late-injected ads, embeds, or iframes pushing content down.</li>
+    <li>Dynamic banner notifications inserted at top of the document.</li>
+    <li>Web fonts swapping after FOUT (Flash of Unstyled Text), changing line metrics.</li>
+    <li>Animations using <code>top/left</code> (which reflow) instead of <code>transform</code> (which only composites).</li>
+  </ul>
+
+  <div class="tip-box">
+    <div class="box-title">Target</div>
+    <strong>Good: &le; 0.1</strong> at p75. Anything above 0.25 is Poor. Many publishers report a CLS of 0 is fully achievable with discipline around image dimensions and reserved ad slots.
+  </div>
+
+  <h3 id="cls-qa">CLS Q&amp;A</h3>
+  <ul>
+    <li><strong>Why isn't the page header included in impact fraction?</strong> &mdash; The header doesn't move; only elements that shifted count. Their pre-shift visible area is added to the impact region.</li>
+    <li><strong>Does scrolling affect CLS?</strong> &mdash; No. Scroll-triggered movement is expected and excluded. CLS is about <em>unexpected</em> shifts only.</li>
+    <li><strong>Does server-side rendering remove layout shifts?</strong> &mdash; It eliminates many (HTML arrives with correct dimensions) but not all. Late-loading images, fonts, and client-side hydration can still shift the page.</li>
+    <li><strong>Do shifts within 500&nbsp;ms of a user input count?</strong> &mdash; No. The browser flags such shifts as <code>hadRecentInput</code> and excludes them, assuming the user caused them.</li>
+  </ul>
+
+  <!-- ========== Flame Charts ========== -->
+  <h3 id="flame">Flame Charts</h3>
+  <p>A <strong>flame chart</strong> visualizes JavaScript execution over time. The x-axis is time; the y-axis is the call stack. Each block is a function; nested blocks are functions called by their parent. Width = time the function took.</p>
+
+  <p>In Chrome DevTools the colors map to event types:</p>
+  <ul>
+    <li><span class="badge b-warn">Yellow</span> &mdash; Scripting (JS execution)</li>
+    <li><span class="badge b-purple">Purple</span> &mdash; Rendering / Layout</li>
+    <li><span class="badge b-info">Cyan/Blue</span> &mdash; Painting / Compositing</li>
+    <li><span class="badge b-good">Green</span> &mdash; Idle</li>
+    <li><span class="badge b-bad">Red</span> &mdash; Long tasks (&gt;50&nbsp;ms) &mdash; the enemy of INP</li>
+  </ul>
+
+  <p><strong>Why VPs should care:</strong> long flat yellow bars are why your "Add to Cart" button feels frozen. They are usually traceable to a single third-party tag, an oversized React render, or a heavy synchronous computation.</p>
+
+  <!-- ========== INP ========== -->
+  <h3 id="inp">Interaction to Next Paint (INP)</h3>
+
+  <p><strong>What it measures:</strong> the latency between a user interaction (click, tap, keypress) and the very next visual update. INP reports the worst-case interaction the user experienced on the page (with some allowance for outliers above 50 interactions).</p>
+
+  <h4>The anatomy of an interaction</h4>
+  <ol>
+    <li><strong>Input delay</strong> &mdash; the gap between the user's tap and when your handler can run. Caused by the main thread being busy with other JS (long tasks).</li>
+    <li><strong>Processing time</strong> &mdash; how long your event handler(s) take to run.</li>
+    <li><strong>Presentation delay</strong> &mdash; time the browser takes to recalculate styles, layout, paint, and composite the next frame.</li>
+  </ol>
+
+  <p>INP = the maximum of these three for the slowest interaction on the page.</p>
+
+  <h4>What counts as an interaction</h4>
+  <ul>
+    <li>Mouse clicks</li>
+    <li>Touchscreen taps</li>
+    <li>Key presses (typing)</li>
+  </ul>
+  <p>Pure scroll and hover do NOT count.</p>
+
+  <div class="metric-grid">
+    <div class="metric-card good">
+      <div class="label">Good</div>
+      <div class="value">&le; 200ms</div>
+      <div class="desc">User perceives instant response.</div>
+    </div>
+    <div class="metric-card warn">
+      <div class="label">Needs work</div>
+      <div class="value">200&ndash;500ms</div>
+      <div class="desc">Noticeable lag, frustration begins.</div>
+    </div>
+    <div class="metric-card bad">
+      <div class="label">Poor</div>
+      <div class="value">&gt; 500ms</div>
+      <div class="desc">UI feels broken. Users double-tap, give up.</div>
+    </div>
+  </div>
+
+  <p><strong>Device capability matters enormously.</strong> A budget Android phone has 1/10th the single-thread performance of an iPhone Pro. Your INP <em>at p75</em> on real users is dominated by mid-tier mobile, not your laptop.</p>
+
+  <!-- ========== FID ========== -->
+  <h3 id="fid">First Input Delay (FID) &mdash; <span class="badge b-warn">Legacy</span></h3>
+  <p>FID was the original interactivity metric and measured only the input delay of the <em>first</em> interaction on a page. It was retired in March 2024 in favor of INP because:</p>
+  <ul>
+    <li>FID only measured delay, not handler runtime or paint &mdash; the user could still wait forever after handler started.</li>
+    <li>It captured a single interaction; INP captures the worst across the whole session.</li>
+    <li>First interactions are usually cheap; subsequent ones (filter, sort, add-to-cart) are where users actually suffer.</li>
+  </ul>
+
+  <!-- ========== TTFB ========== -->
+  <h3 id="ttfb">Time to First Byte (TTFB)</h3>
+  <p>TTFB is the duration from the user clicking a link to the browser receiving the first byte of the HTML response. It is not a Core Web Vital but it is the floor for every other metric &mdash; you cannot start rendering before bytes arrive.</p>
+
+  <h4>What's inside TTFB</h4>
+  <ol>
+    <li><strong>Redirects</strong> &mdash; each 301/302 adds a full round trip.</li>
+    <li><strong>DNS lookup</strong> &mdash; resolving the hostname.</li>
+    <li><strong>TCP connection</strong> &mdash; 3-way handshake.</li>
+    <li><strong>TLS negotiation</strong> &mdash; cipher suite, certificate exchange.</li>
+    <li><strong>Request</strong> &mdash; browser sends headers and any body.</li>
+    <li><strong>Server processing</strong> &mdash; your application code, database queries, cache lookups.</li>
+    <li><strong>First byte received</strong> &mdash; the response begins streaming back.</li>
+  </ol>
+
+  <div class="info-box">
+    <div class="box-title">Targets</div>
+    Good TTFB is <strong>&le; 800&nbsp;ms</strong> at p75. World-class is &lt;200&nbsp;ms via edge rendering / CDN HTML caching. Anything above 1.8s is Poor.
+  </div>
+
+  <!-- ========== FCP ========== -->
+  <h3 id="fcp">First Contentful Paint (FCP)</h3>
+  <p>FCP is the moment any text, image, SVG, or non-white canvas appears in the browser window. It is the first visual signal to the user that something is happening.</p>
+
+  <p>FCP is bounded by:</p>
+  <ul>
+    <li><strong>TTFB</strong> &mdash; you cannot paint before HTML arrives.</li>
+    <li><strong>Render-blocking resources</strong> &mdash; CSS in &lt;head&gt; and synchronous scripts must complete first.</li>
+    <li><strong>Font display strategy</strong> &mdash; <code>font-display: block</code> can delay FCP by up to 3s while waiting for custom fonts.</li>
+  </ul>
+
+  <div class="info-box">
+    <div class="box-title">Targets</div>
+    Good FCP is <strong>&le; 1.8s</strong> at p75. Poor is &gt; 3.0s.
+  </div>
+
+  <!-- ========================================================== -->
+  <h2 id="capturing"><span class="section-num">04.</span> Capturing Performance Metrics</h2>
+
+  <h3 id="perf-api">Performance API</h3>
+  <p>The browser exposes a built-in <code>performance</code> object that lets you capture timing data programmatically. Three key surfaces:</p>
+
+  <div class="kv">
+    <div class="k">performance.now()</div>
+    <div class="v">High-resolution monotonic timestamp (sub-millisecond) since page load. Use for ad-hoc instrumentation.</div>
+    <div class="k">performance.getEntries()</div>
+    <div class="v">Returns array of every resource the page loaded with full network timings (DNS, TCP, TLS, response).</div>
+    <div class="k">performance.mark / .measure</div>
+    <div class="v">Drop named markers in code and compute durations between them &mdash; the basis of custom business metrics ("time to product card visible").</div>
+  </div>
+
+<pre><code><span class="cm">// Custom business metric: time to "Buy Now" button visible</span>
+performance.mark(<span class="str">'route-changed'</span>);
+<span class="cm">// ... React renders, data fetches, etc.</span>
+performance.mark(<span class="str">'buy-button-visible'</span>);
+performance.measure(<span class="str">'route-to-buy'</span>, <span class="str">'route-changed'</span>, <span class="str">'buy-button-visible'</span>);
+
+<span class="kw">const</span> [entry] = performance.getEntriesByName(<span class="str">'route-to-buy'</span>);
+console.log(<span class="str">'Took'</span>, entry.duration, <span class="str">'ms'</span>);</code></pre>
+
+  <h3 id="perf-observer">PerformanceObserver</h3>
+  <p>Calling <code>performance.getEntries()</code> from your own code has an "observer effect" &mdash; it runs on the main thread and can itself cause jank. <strong>PerformanceObserver</strong> solves this by letting you subscribe to entry types and receive them asynchronously when the browser is idle.</p>
+
+<pre><code><span class="cm">// Observe layout shifts</span>
+<span class="kw">const</span> obs = <span class="kw">new</span> <span class="fn">PerformanceObserver</span>((list) =&gt; {
+  <span class="kw">for</span> (<span class="kw">const</span> entry <span class="kw">of</span> list.getEntries()) {
+    <span class="kw">if</span> (!entry.hadRecentInput) {
+      sendBeacon(<span class="str">'cls'</span>, entry.value);
+    }
+  }
+});
+
+obs.observe({
+  type: <span class="str">'layout-shift'</span>,
+  buffered: <span class="kw">true</span>  <span class="cm">// also deliver entries that already happened</span>
+});</code></pre>
+
+  <p>Important: pass <code>buffered: true</code> so that you don't miss entries that fired before your observer attached &mdash; critical for LCP and CLS, which often start accumulating before your monitoring code loads.</p>
+
+  <h3 id="browser-support">Browser Support for Performance Metrics</h3>
+  <p>Browser support is uneven and matters for what you can measure for whom:</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Metric</th><th>Chrome / Edge</th><th>Firefox</th><th>Safari</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>DOMContentLoaded / load</td><td>&check;</td><td>&check;</td><td>&check;</td></tr>
+      <tr><td>TTFB</td><td>&check;</td><td>&check;</td><td>&check;</td></tr>
+      <tr><td>FCP</td><td>&check;</td><td>&check;</td><td>&check; (recent)</td></tr>
+      <tr><td>LCP</td><td>&check;</td><td>partial</td><td>&times;</td></tr>
+      <tr><td>CLS</td><td>&check;</td><td>partial</td><td>&times;</td></tr>
+      <tr><td>INP</td><td>&check;</td><td>&times;</td><td>&times;</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Because Core Web Vitals are Chromium-only for measurement purposes, Google's ranking signal is based on Chrome data &mdash; which is fine since Chromium represents ~70% of global browser share. But your Safari users won't show up in CrUX data; you need a RUM tool with its own collection layer to see them.</p>
+
+  <!-- ========================================================== -->
+  <h2 id="testing"><span class="section-num">05.</span> Testing &amp; Tools</h2>
+
+  <h3 id="testing-sub">Testing Performance &mdash; Three Data Types</h3>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Type</th><th>What it is</th><th>Strength</th><th>Weakness</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Lab</strong></td><td>Single, controlled test (Lighthouse on your laptop)</td><td>Reproducible, debuggable</td><td>One device, one network, one user &mdash; not reality</td></tr>
+      <tr><td><strong>Synthetic</strong></td><td>Lab tests run on a schedule from cloud locations</td><td>Trend over time, alerts on regressions</td><td>Still not real users</td></tr>
+      <tr><td><strong>Field (RUM)</strong></td><td>Real users, real networks, real devices</td><td>Ground truth &mdash; this is what Google ranks on</td><td>Noisy, requires statistical analysis</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="vp-box">
+    <div class="box-title">Org-design implication</div>
+    Engineering should own a synthetic system that catches regressions in CI. Product/analytics should own RUM that reflects user reality. If only one of these exists, you have a blind spot.
+  </div>
+
+  <h3 id="stats">Statistics &mdash; Why Averages Lie</h3>
+  <p>The mean (average) of a long-tail distribution is meaningless for performance:</p>
+
+  <ul>
+    <li>If 90% of users see a 1s LCP and 10% see a 10s LCP, the <strong>average is 1.9s</strong> &mdash; which sounds fine but the <strong>worst 10% are abandoning</strong>.</li>
+    <li>Percentiles tell the real story:
+      <ul>
+        <li><strong>p50 (median)</strong> &mdash; typical user.</li>
+        <li><strong>p75</strong> &mdash; Google's ranking threshold. The slowest quarter.</li>
+        <li><strong>p95</strong> &mdash; the worst-served users; usually mobile + bad network + old device.</li>
+        <li><strong>p99</strong> &mdash; tail extremes; often instrumentation noise but sometimes a real cohort.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <div class="warn-box">
+    <div class="box-title">Strategic rule</div>
+    Set goals on <strong>p75</strong>. Investigate <strong>p95</strong> for systemic issues. Ignore the mean unless executives demand a single number &mdash; in which case report p75 as "what 3 of 4 users experience" instead.
+  </div>
+
+  <h3 id="lighthouse">Google Lighthouse</h3>
+  <p>Lighthouse is the built-in Chrome DevTools auditor (also available as CLI, Node module, and PageSpeed Insights). It runs your site under simulated mobile + slow 4G and produces:</p>
+  <ul>
+    <li>A 0&ndash;100 <strong>Performance score</strong> (weighted combination of FCP, LCP, TBT, CLS, SI).</li>
+    <li>Per-metric breakdown with values.</li>
+    <li>Actionable <strong>Opportunities</strong> (each estimated to save X seconds).</li>
+    <li><strong>Diagnostics</strong> &mdash; non-actionable observations like long main-thread tasks.</li>
+  </ul>
+
+  <p>You can configure the run:</p>
+  <ul>
+    <li><strong>Device:</strong> mobile (default) vs desktop.</li>
+    <li><strong>Network throttling:</strong> simulated slow 4G is the default; reflects p75 of mobile users globally.</li>
+    <li><strong>CPU throttling:</strong> 4x slowdown by default, approximating a mid-tier Android.</li>
+  </ul>
+
+  <div class="warn-box">
+    <div class="box-title">Lighthouse caveats</div>
+    Lighthouse is <strong>lab data</strong> &mdash; one run on one device. INP cannot be measured by Lighthouse (it requires real interactions). A perfect Lighthouse score does NOT guarantee good CrUX scores. Use Lighthouse for diagnosis and regressions; use CrUX/RUM for ranking and reality.
+  </div>
+
+  <h3 id="perf-tab">Analyzing Results in the Performance Tab</h3>
+  <p>Chrome's <strong>Performance</strong> panel records a full trace of everything the browser did during a recording session. After Lighthouse generates a report, click into the trace to see:</p>
+  <ul>
+    <li><strong>Network row</strong> &mdash; full waterfall with request priorities.</li>
+    <li><strong>Frames row</strong> &mdash; screenshots at every painted frame.</li>
+    <li><strong>Main row</strong> &mdash; flame chart of JS execution on the main thread.</li>
+    <li><strong>Layout shifts</strong> &mdash; highlighted with red bars; click to see which element moved.</li>
+    <li><strong>LCP marker</strong> &mdash; vertical line showing exactly when the largest paint occurred.</li>
+  </ul>
+
+  <p>The <strong>Memory</strong> tab exists in the same panel but is not commonly used for production diagnosis &mdash; memory leaks rarely show up cleanly in short recordings. Use specialized RUM-level memory tracking instead.</p>
+
+  <h3 id="wv-ext">Web Vitals Chrome Extension</h3>
+  <p>A free Google extension that displays live LCP, CLS, and INP for the page you are currently on. Key features:</p>
+  <ul>
+    <li>Real-time on-page overlay or in the console.</li>
+    <li>Optional "show field data from real Chrome users" toggle &mdash; pulls CrUX data for the current URL.</li>
+    <li>Per-interaction INP breakdown showing input delay, processing, presentation.</li>
+  </ul>
+  <p>This is the first tool every developer in your org should install.</p>
+
+  <h3 id="crux">Chrome User Experience Report (CrUX)</h3>
+  <p>CrUX is Google's public dataset of real Chrome user metrics. It is the dataset Google uses to determine Page Experience for ranking. You can access it via:</p>
+  <ul>
+    <li><strong>PageSpeed Insights</strong> &mdash; gives both Lighthouse (lab) and CrUX (field) data for any URL.</li>
+    <li><strong>CrUX dashboard</strong> on Looker Studio.</li>
+    <li><strong>CrUX BigQuery dataset</strong> &mdash; query monthly aggregates for any origin.</li>
+    <li><strong>CrUX API</strong> &mdash; programmatic access for monitoring.</li>
+  </ul>
+
+  <p>Limits to know:</p>
+  <ul>
+    <li>Only Chrome users with usage statistics enabled are included.</li>
+    <li>Only public, well-trafficked URLs have data; long-tail URLs return "insufficient data".</li>
+    <li>Aggregated to the <strong>28-day p75</strong>. Changes you ship today won't reflect for 4 weeks.</li>
+  </ul>
+
+  <h3 id="wpt">WebPageTest.org</h3>
+  <p>The most flexible synthetic testing tool, originally built by Pat Meenan (now Catchpoint). Compared to PageSpeed Insights it offers:</p>
+  <ul>
+    <li>Test from real machines in dozens of cities worldwide.</li>
+    <li>Choose specific browsers, devices, and network profiles (e.g., "Moto G4 on 3G in Mumbai").</li>
+    <li>Run multiple sequential views (first visit vs returning user with cache).</li>
+    <li>Scripted multi-step tests (login &rarr; navigate &rarr; checkout).</li>
+    <li>Full filmstrip showing what the user saw at every 100&nbsp;ms.</li>
+    <li>Carbon-cost estimation for sustainability reports.</li>
+  </ul>
+
+  <h3 id="rum">Real User Monitoring (RUM)</h3>
+  <p>RUM is a small JavaScript snippet you put on every page that captures performance data from <em>your</em> actual users (not just Chrome, not just opt-ins). The snippet uses PerformanceObserver internally and beacons data to a backend you can query and chart.</p>
+
+  <p>RUM categories and example vendors:</p>
+  <ul>
+    <li><strong>Enterprise APM</strong> &mdash; Akamai mPulse, Datadog RUM, New Relic Browser, Dynatrace.</li>
+    <li><strong>Developer-focused</strong> &mdash; Request Metrics, SpeedCurve, Calibre.</li>
+    <li><strong>DIY</strong> &mdash; web-vitals.js + your own ingest endpoint into ClickHouse / BigQuery.</li>
+  </ul>
+
+  <h3 id="request-metrics">Request Metrics &mdash; Example RUM Tool</h3>
+  <p>The course author (Todd Gardner) built <strong>Request Metrics</strong>, and uses it to illustrate what a good RUM dashboard provides:</p>
+  <ul>
+    <li>Real-time p75/p95 for every Core Web Vital, broken down by URL pattern.</li>
+    <li>Filtering by geography, network type, device, browser, referrer.</li>
+    <li>Per-page <strong>"why is this slow?"</strong> drilldowns &mdash; which resource was the LCP element, which script caused the slow INP, etc.</li>
+    <li>Comparison to CrUX so you know if you're above or below the global benchmark for similar sites.</li>
+  </ul>
+
+  <div class="vp-box">
+    <div class="box-title">Buying decision framework</div>
+    Pick a RUM tool if you can answer "yes" to: do we ship at least monthly, do we have &gt; 100k page views per month, and do we care about non-Chrome users? Otherwise, free CrUX + Lighthouse-in-CI is usually enough.
+  </div>
+
+  <!-- ========================================================== -->
+  <h2 id="goals"><span class="section-num">06.</span> Setting Performance Goals</h2>
+
+  <h3 id="how-fast">How Fast Should Your Site Be?</h3>
+  <p>"Fast" is subjective. The same 3-second wait feels different depending on context:</p>
+  <ul>
+    <li><strong>Task importance</strong> &mdash; users wait longer for a tax filing than for a meme.</li>
+    <li><strong>Predictability</strong> &mdash; a progress bar makes 5 seconds tolerable; a frozen spinner makes 2 feel broken.</li>
+    <li><strong>Boredom &amp; anxiety</strong> &mdash; users with nothing to do during the wait perceive it as longer.</li>
+    <li><strong>Uncertainty</strong> &mdash; "is this working?" is the worst user feeling. Always show <em>something</em> happening within 1 second of any interaction.</li>
+  </ul>
+
+  <h3 id="determining">Determining Performance Goals</h3>
+  <p>Three inputs drive your goal:</p>
+
+  <div class="metric-grid">
+    <div class="metric-card info">
+      <div class="label">1. UX research</div>
+      <div class="value">User intent</div>
+      <div class="desc">What is the user's goal and patience profile?</div>
+    </div>
+    <div class="metric-card info">
+      <div class="label">2. Competitors</div>
+      <div class="value">~20% faster</div>
+      <div class="desc">Below this gap, users can't perceive the difference. Above, they prefer you.</div>
+    </div>
+    <div class="metric-card info">
+      <div class="label">3. SEO</div>
+      <div class="value">Google p75</div>
+      <div class="desc">CWV thresholds: LCP 2.5s, CLS 0.1, INP 200ms.</div>
+    </div>
+  </div>
+
+  <p>Concrete process:</p>
+  <ol>
+    <li>Test your top 5 competitors in PageSpeed Insights. Note their CrUX p75 values.</li>
+    <li>For each metric, your goal is the better of: (a) Google's "Good" threshold, (b) 20% faster than the best competitor.</li>
+    <li>Convert goals into a quarterly OKR: <em>"Reduce p75 LCP on /product pages from 3.4s to 2.2s by Q3."</em></li>
+  </ol>
+
+  <h3 id="understand-users">Understanding Your Users</h3>
+  <p>Before optimizing, know who you're optimizing for. From global stats:</p>
+  <ul>
+    <li>~60% of web traffic is mobile.</li>
+    <li>The median Android device sold globally has roughly 1/4 the single-thread CPU of an iPhone Pro.</li>
+    <li>Median worldwide mobile network is closer to 4G (~10 Mbps down, 100ms RTT) than 5G.</li>
+    <li>Most-used screen widths are 360&ndash;414 (mobile) and 1366&times;768 (laptop).</li>
+  </ul>
+
+  <p>Then layer in <em>your</em> users via analytics:</p>
+  <ul>
+    <li>What is the geographic split? (Drives CDN strategy.)</li>
+    <li>What is the device split? (Drives JS budget.)</li>
+    <li>What is the network type split? (Drives image strategy.)</li>
+    <li>What is the returning-visitor share? (Drives caching strategy.)</li>
+  </ul>
+
+  <!-- ========================================================== -->
+  <h2 id="improve-ttfb"><span class="section-num">07.</span> Improving Time to First Byte</h2>
+
+  <h3 id="improving-perf">The Performance Improvement Loop</h3>
+  <p>The optimization workflow is deterministic:</p>
+  <ol>
+    <li><strong>Measure</strong> in production with RUM.</li>
+    <li><strong>Pick the worst metric</strong> at p75. Don't try to fix everything.</li>
+    <li><strong>Pick the easiest fix</strong> for that metric. Cheap wins build momentum.</li>
+    <li><strong>Find ways to do fewer things</strong> between the two events the metric measures.</li>
+    <li><strong>Ship, measure again</strong>, repeat.</li>
+  </ol>
+
+  <h3 id="baseline-ttfb">Baseline TTFB</h3>
+  <p>Measure TTFB in Chrome DevTools &rarr; Network &rarr; click the HTML document request &rarr; Timing tab. You'll see DNS, Initial connection, SSL, Waiting (TTFB), Content download.</p>
+  <p>The "Waiting" segment is your server's response time. If it's 500&nbsp;ms+, the win is server-side. If "Initial connection" + "SSL" are huge, the win is network/CDN.</p>
+
+  <p>Google targets:</p>
+  <div class="metric-grid">
+    <div class="metric-card good"><div class="label">Good</div><div class="value">&le; 800ms</div></div>
+    <div class="metric-card warn"><div class="label">Needs work</div><div class="value">&le; 1.8s</div></div>
+    <div class="metric-card bad"><div class="label">Poor</div><div class="value">&gt; 1.8s</div></div>
+  </div>
+
+  <h3 id="compression">Enabling Gzip &amp; Brotli Compression</h3>
+  <p>Text-based responses (HTML, CSS, JS, JSON, SVG) compress 70&ndash;90%. Two standard algorithms:</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Algorithm</th><th>Compression ratio</th><th>CPU cost</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>gzip</strong></td><td>~70%</td><td>Low</td><td>Universal support since 1990s. Default fallback.</td></tr>
+      <tr><td><strong>Brotli</strong></td><td>~80%</td><td>Higher (but pre-compressible)</td><td>Better ratio. Supported by all modern browsers. Use level 11 for static assets at build time, level 4 for dynamic.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<pre><code><span class="cm"># Nginx example</span>
+gzip            on;
+gzip_types      text/css application/javascript application/json image/svg+xml;
+brotli          on;
+brotli_types    text/css application/javascript application/json image/svg+xml;
+brotli_static   on;   <span class="cm"># serve pre-compressed .br files when present</span></code></pre>
+
+  <div class="tip-box">
+    <div class="box-title">Quick win</div>
+    Enabling Brotli often cuts HTML/CSS/JS payloads by an additional 15&ndash;20% versus gzip. This typically reduces TTFB by tens of milliseconds and LCP by hundreds. It is a one-line config change in most reverse proxies.
+  </div>
+
+  <h3 id="protocols">Efficient Protocols: HTTP/1.1 vs HTTP/2 vs HTTP/3</h3>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>HTTP/1.1</th><th>HTTP/2</th><th>HTTP/3</th></tr></thead>
+    <tbody>
+      <tr><td>Year</td><td>1997</td><td>2015</td><td>2022</td></tr>
+      <tr><td>Transport</td><td>TCP</td><td>TCP</td><td>QUIC (UDP)</td></tr>
+      <tr><td>Multiplexing</td><td>One req per connection</td><td>Many streams per connection</td><td>Many streams, no head-of-line blocking</td></tr>
+      <tr><td>Header compression</td><td>None</td><td>HPACK</td><td>QPACK</td></tr>
+      <tr><td>Setup RTT</td><td>TCP+TLS = ~2-3 RTT</td><td>TCP+TLS = ~2-3 RTT</td><td>QUIC = 1 RTT (0 RTT on resume)</td></tr>
+      <tr><td>Recovery from packet loss</td><td>Blocks whole connection</td><td>Blocks all streams (TCP HOL)</td><td>Only the affected stream</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p><strong>HTTP/2</strong> made the big win: instead of opening 6 separate TCP connections to your domain (browser limit), the browser opens one and multiplexes all requests over it. This eliminates connection-setup overhead and lets the server prioritize critical resources.</p>
+
+  <p><strong>HTTP/3</strong> goes further by replacing TCP with QUIC (over UDP). The TCP "head-of-line blocking" problem &mdash; one dropped packet pauses all streams on the connection &mdash; is solved because QUIC streams are independent. HTTP/3 also reuses prior TLS session keys to achieve <strong>0-RTT</strong> reconnection.</p>
+
+  <h3 id="http23">Using HTTP/2 &amp; HTTP/3</h3>
+  <p>You don't need to change application code. Enable at the server / CDN:</p>
+  <ul>
+    <li><strong>Cloudflare, Fastly, CloudFront, Akamai</strong> &mdash; HTTP/2 on by default; HTTP/3 a single toggle.</li>
+    <li><strong>Nginx</strong> &mdash; <code>listen 443 ssl http2;</code> and (in 1.25+) <code>listen 443 quic reuseport;</code>.</li>
+    <li><strong>Caddy</strong> &mdash; HTTP/3 enabled by default.</li>
+  </ul>
+  <p>The browser will first connect over HTTPS+HTTP/2, then discover HTTP/3 via the <code>Alt-Svc</code> response header, and use UDP for subsequent connections.</p>
+
+  <h3 id="host-capacity">Host Capacity &amp; Proximity</h3>
+  <p>Two structural levers on TTFB beyond software:</p>
+
+  <h4>1. Right-size the host</h4>
+  <p>If your server is CPU- or memory-pinned, requests queue and TTFB climbs. Provision enough capacity to keep CPU below 60% at peak, then scale horizontally with a load balancer.</p>
+
+  <h4>2. Reduce distance with a CDN</h4>
+  <p>The speed of light is non-negotiable. A request from Sydney to Virginia is ~200&nbsp;ms round-trip <em>just from physics</em>. A CDN places edge servers in dozens to hundreds of cities, terminating TLS and (often) serving cached HTML close to the user.</p>
+
+  <ul>
+    <li><strong>Static-only CDN</strong> &mdash; caches CSS, JS, images at the edge. Good for asset performance, less for HTML.</li>
+    <li><strong>Full-HTML CDN</strong> &mdash; caches dynamic pages with short TTLs or stale-while-revalidate. Massive TTFB win for content-heavy sites.</li>
+    <li><strong>Edge compute</strong> &mdash; runs your code at the edge (Cloudflare Workers, Vercel Edge Functions, Fastly Compute@Edge). Best of both worlds for personalized pages.</li>
+  </ul>
+
+  <!-- ========================================================== -->
+  <h2 id="improve-fcp"><span class="section-num">08.</span> Improving First Contentful Paint</h2>
+
+  <h3 id="baseline-fcp">Baseline FCP &amp; the Three Tactics</h3>
+  <p>FCP improvement always uses some combination of three tactics:</p>
+  <ol>
+    <li><strong>Remove sequence chains</strong> &mdash; flatten dependency trees so resources start earlier.</li>
+    <li><strong>Preload critical resources</strong> &mdash; tell the browser about important assets before the parser would discover them.</li>
+    <li><strong>Lazy load non-critical resources</strong> &mdash; push everything that isn't needed for first paint to later.</li>
+  </ol>
+
+  <h3 id="seq-chains">Removing Sequence Chains (Collapsing Dependencies)</h3>
+  <p>A "sequence chain" is a request that can only start after another request finishes. Classic example: HTML &rarr; CSS &rarr; font file. The font cannot be requested until CSS is parsed, which cannot start until CSS is downloaded, which cannot start until HTML is parsed enough to find it.</p>
+
+<pre><code><span class="cm">&lt;!-- BAD: sequence chain --&gt;</span>
+&lt;link rel="stylesheet" href="theme.css"&gt;
+<span class="cm">&lt;!-- inside theme.css: @import url('fonts.css'); --&gt;</span>
+<span class="cm">&lt;!-- inside fonts.css: @font-face { src: url('Inter.woff2'); } --&gt;</span>
+
+<span class="cm">&lt;!-- GOOD: bundled and preloaded --&gt;</span>
+&lt;link rel="preload" href="/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin&gt;
+&lt;link rel="stylesheet" href="/bundle.css"&gt; <span class="cm">&lt;!-- font-face inlined --&gt;</span></code></pre>
+
+  <p>A bundler (Webpack, Vite, esbuild) collapses these by inlining or co-locating dependencies so the browser sees one request instead of three sequential ones.</p>
+
+  <h3 id="preload">Preloading Resources</h3>
+  <p>Three relationships to a future request you can hint to the browser:</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Hint</th><th>What it does</th><th>When to use</th></tr></thead>
+    <tbody>
+      <tr><td><code>dns-prefetch</code></td><td>Resolves the DNS for a hostname</td><td>Third-party domain you'll need soon</td></tr>
+      <tr><td><code>preconnect</code></td><td>DNS + TCP + TLS setup</td><td>Critical third party (fonts, analytics, CDN)</td></tr>
+      <tr><td><code>preload</code></td><td>Actually fetches the resource immediately at high priority</td><td>Known critical resource the parser would discover late (LCP image, hero font)</td></tr>
+      <tr><td><code>prefetch</code></td><td>Fetches at low priority for likely next navigation</td><td>"User will probably click this link" predictions</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<pre><code><span class="cm">&lt;!-- Google Fonts pattern --&gt;</span>
+&lt;link rel="preconnect" href="https://fonts.googleapis.com"&gt;
+&lt;link rel="preconnect" href="https://fonts.gstatic.com" crossorigin&gt;
+&lt;link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter&display=swap"&gt;</code></pre>
+
+  <h3 id="lazy-script">Lazy Loading Scripts</h3>
+  <p>By default, a <code>&lt;script src="..."&gt;</code> in the HTML <strong>blocks parsing</strong> until it downloads and runs. There are two attributes to fix this:</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Attribute</th><th>Download</th><th>Execution</th><th>Order preserved?</th></tr></thead>
+    <tbody>
+      <tr><td>(none)</td><td>Blocks parser</td><td>Immediately, blocking</td><td>Yes</td></tr>
+      <tr><td><code>async</code></td><td>Parallel, non-blocking</td><td>As soon as downloaded, blocking</td><td>No</td></tr>
+      <tr><td><code>defer</code></td><td>Parallel, non-blocking</td><td>After HTML parsed, before DOMContentLoaded</td><td>Yes</td></tr>
+      <tr><td><code>type="module"</code></td><td>Parallel</td><td>Deferred by default</td><td>Yes</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<pre><code><span class="cm">&lt;!-- Analytics, A/B testing, anything not needed for first paint --&gt;</span>
+&lt;script src="/analytics.js" defer&gt;&lt;/script&gt;
+&lt;script src="/abtest.js" async&gt;&lt;/script&gt;</code></pre>
+
+  <div class="tip-box">
+    <div class="box-title">Rule of thumb</div>
+    Default new <code>&lt;script&gt;</code> tags to <code>defer</code>. Use <code>async</code> only when execution order doesn't matter and the script is fully self-contained (typical of analytics).
+  </div>
+
+  <!-- ========================================================== -->
+  <h2 id="improve-lcp"><span class="section-num">09.</span> Improving Largest Contentful Paint</h2>
+
+  <h3 id="baseline-lcp">Baseline LCP &amp; Its Components</h3>
+  <p>Recall the four sub-phases of LCP:</p>
+  <ol>
+    <li><strong>TTFB</strong> &mdash; covered above.</li>
+    <li><strong>Resource load delay</strong> &mdash; reduce by preloading the LCP element.</li>
+    <li><strong>Resource load duration</strong> &mdash; reduce by smaller, better-formatted images.</li>
+    <li><strong>Element render delay</strong> &mdash; reduce by avoiding render-blocking CSS/JS that holds back paint.</li>
+  </ol>
+
+  <h3 id="lazy-img">Lazy Loading Non-LCP Images</h3>
+  <p>Every image below the fold competes for bandwidth with your LCP element. Mark them as lazy so the browser defers their download until they're near the viewport:</p>
+
+<pre><code>&lt;img src="/sticker-1.png" alt="Sticker" <span class="op">loading="lazy"</span> width="240" height="240"&gt;</code></pre>
+
+  <p><strong>Critical caveat:</strong> never put <code>loading="lazy"</code> on the LCP image itself &mdash; it will be deprioritized and your LCP will get worse, not better.</p>
+
+  <h3 id="eager">Eager Loading the LCP Image</h3>
+  <p>Two ways to tell the browser an image is the priority:</p>
+
+<pre><code><span class="cm">&lt;!-- 1. fetchpriority attribute --&gt;</span>
+&lt;img src="/hero.jpg" alt="Hero" <span class="op">fetchpriority="high"</span> width="1200" height="600"&gt;
+
+<span class="cm">&lt;!-- 2. preload in the head --&gt;</span>
+&lt;link rel="preload" as="image" href="/hero.jpg" fetchpriority="high"&gt;</code></pre>
+
+  <p>The difference: <code>fetchpriority</code> works once the parser discovers the image; <code>preload</code> works <em>before</em> the parser gets there. For above-the-fold heroes, use both for belt-and-braces.</p>
+
+  <h3 id="img-formats">Image Formats</h3>
+  <p>HTTP compression does NOT help images &mdash; they are already compressed. The win comes from choosing the right format:</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Format</th><th>Use</th><th>Avg. file size</th><th>Transparency</th><th>Animation</th></tr></thead>
+    <tbody>
+      <tr><td>JPEG</td><td>Photos</td><td>100% (baseline)</td><td>No</td><td>No</td></tr>
+      <tr><td>PNG</td><td>Diagrams, logos</td><td>~150% of JPEG for photos</td><td>Yes</td><td>No</td></tr>
+      <tr><td>WebP</td><td>General-purpose modern</td><td>~70% of JPEG</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>AVIF</td><td>Modern, best compression</td><td>~50% of JPEG</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>SVG</td><td>Vector graphics (icons, logos)</td><td>Tiny if simple</td><td>Yes</td><td>Yes</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="responsive-img">Responsive Images</h3>
+  <p>Don't ship a 4000-pixel desktop image to a 400-pixel phone. Use <code>srcset</code> + <code>sizes</code> or the <code>&lt;picture&gt;</code> element to serve the right size:</p>
+
+<pre><code><span class="cm">&lt;!-- srcset --&gt;</span>
+&lt;img
+  src="/hero-1200.jpg"
+  srcset="/hero-400.jpg 400w, /hero-800.jpg 800w, /hero-1200.jpg 1200w"
+  sizes="(max-width: 600px) 100vw, 50vw"
+  alt="Hero"
+  width="1200" height="600"&gt;</code></pre>
+
+  <h3 id="optimize-img">Optimizing Images with &lt;picture&gt;</h3>
+  <p>The <code>&lt;picture&gt;</code> element gives full control over format + size negotiation with fallback:</p>
+
+<pre><code>&lt;picture&gt;
+  &lt;source type="image/avif" srcset="/hero-400.avif 400w, /hero-800.avif 800w" sizes="100vw"&gt;
+  &lt;source type="image/webp" srcset="/hero-400.webp 400w, /hero-800.webp 800w" sizes="100vw"&gt;
+  &lt;img src="/hero-800.jpg" alt="Hero" width="1200" height="600"&gt;
+&lt;/picture&gt;</code></pre>
+
+  <p>The browser picks the first <code>&lt;source&gt;</code> with a format it supports, falling back to the <code>&lt;img&gt;</code> for legacy browsers. The <code>width</code>/<code>height</code> on the &lt;img&gt; reserve layout space (good for CLS, see below).</p>
+
+  <p>Workflow:</p>
+  <ol>
+    <li>Source files in highest quality (JPEG/PNG).</li>
+    <li>Build script generates multiple resolutions of each, in WebP and AVIF.</li>
+    <li>Use a CDN that does this on-the-fly (Cloudinary, Imgix, Cloudflare Images, Next/Image).</li>
+  </ol>
+
+  <h3 id="caching">Caching</h3>
+  <p>Caching turns repeat visits free for both the server (no compute) and the user (no download). Two layers:</p>
+
+  <h4>Server caching</h4>
+  <p>Cache rendered HTML, API responses, database queries at the server / CDN. Redis, Memcached, or built into the CDN edge.</p>
+
+  <h4>Browser response caching</h4>
+  <p>HTTP headers tell the browser how long it can re-use a response without asking the server. Two relevant headers:</p>
+
+  <div class="kv">
+    <div class="k">Cache-Control</div>
+    <div class="v">Modern header. e.g. <code>Cache-Control: public, max-age=31536000, immutable</code> &mdash; cache for a year, never re-check.</div>
+    <div class="k">Expires</div>
+    <div class="v">Legacy header with absolute date. Cache-Control wins if both present.</div>
+    <div class="k">ETag / Last-Modified</div>
+    <div class="v">Validation headers. Allow browser to ask "did this change?" and get a tiny 304 Not Modified response if not.</div>
+  </div>
+
+  <h3 id="cache-headers">Enabling Caching Headers</h3>
+
+  <h4>Static, fingerprinted assets</h4>
+  <pre><code>Cache-Control: public, max-age=31536000, immutable</code></pre>
+  <p>This is for files like <code>/app.abc123.js</code> where the hash changes if content changes. Cache forever; bust by URL change.</p>
+
+  <h4>HTML</h4>
+  <pre><code>Cache-Control: public, max-age=0, must-revalidate
+ETag: "abc123"</code></pre>
+  <p>HTML changes often; revalidate every visit, but allow 304 responses to save bandwidth.</p>
+
+  <h4>API responses</h4>
+  <pre><code>Cache-Control: private, max-age=60, stale-while-revalidate=600</code></pre>
+  <p>Cache for the current user for 60 seconds; serve stale for up to 10 minutes while fetching a fresh version in the background.</p>
+
+  <div class="tip-box">
+    <div class="box-title">Easy executive win</div>
+    Most underperforming sites have either no <code>Cache-Control</code> headers at all or have <code>no-store</code> on assets that never change. Enabling proper headers can cut returning-user LCP by 50%+ with zero code changes &mdash; it's purely server config.
+  </div>
+
+  <!-- ========================================================== -->
+  <h2 id="improve-cls-inp"><span class="section-num">10.</span> Improving CLS &amp; INP</h2>
+
+  <h3 id="layout-hints">Layout Size Hints (CLS)</h3>
+
+  <p>Almost all CLS comes from elements that arrive after the initial render and push other content around. The fix is to <strong>reserve their space</strong> upfront so the browser doesn't have to reflow when they appear.</p>
+
+  <h4>For images and videos</h4>
+  <p>Always set <code>width</code> and <code>height</code> attributes. The browser uses the ratio to reserve a properly proportioned box even before the image downloads.</p>
+
+<pre><code><span class="cm">&lt;!-- Browser reserves the correct aspect ratio --&gt;</span>
+&lt;img src="/product.jpg" alt="Product" <span class="op">width="800" height="600"</span>&gt;</code></pre>
+
+  <h4>For aspect-ratio CSS</h4>
+<pre><code>.hero {
+  width: 100%;
+  <span class="op">aspect-ratio: 16 / 9;</span>
+}</code></pre>
+
+  <h4>For ads and embeds</h4>
+  <p>Reserve a fixed slot. If an ad doesn't fill, leave the empty box rather than collapse:</p>
+<pre><code>.ad-slot {
+  width: 300px;
+  <span class="op">min-height: 250px;</span>
+}</code></pre>
+
+  <h4>For dynamically-injected content (banners, cookie bars, alerts)</h4>
+  <p>Insert at the <em>bottom</em> of the viewport (overlay), not at the top of the document. Use <code>position: fixed</code> so it doesn't displace existing flow.</p>
+
+  <h4>For web fonts</h4>
+  <p>Use <code>font-display: swap</code> with carefully chosen <code>size-adjust</code> and <code>ascent-override</code> on the fallback font so the swap doesn't change line metrics:</p>
+
+<pre><code>@font-face {
+  font-family: <span class="str">'Inter Fallback'</span>;
+  src: local(<span class="str">'Arial'</span>);
+  <span class="op">size-adjust:</span> 107%;
+  <span class="op">ascent-override:</span> 90%;
+}</code></pre>
+
+  <h3 id="improve-inp">Improving Interaction to Next Paint</h3>
+
+  <p>INP is about <strong>how quickly the browser can paint after the user does something</strong>. To improve it, you must:</p>
+  <ol>
+    <li><strong>Reduce input delay</strong> &mdash; keep the main thread free at the moment of interaction.</li>
+    <li><strong>Reduce handler runtime</strong> &mdash; do less work synchronously in your event handlers.</li>
+    <li><strong>Reduce presentation delay</strong> &mdash; minimize the work the browser must do after your handler returns.</li>
+  </ol>
+
+  <p>Two browser APIs are essential:</p>
+
+  <div class="kv">
+    <div class="k">setTimeout(fn, 0)</div>
+    <div class="v">Yields to the browser; runs <code>fn</code> on the next macrotask. Use to defer non-critical work until after paint.</div>
+    <div class="k">requestAnimationFrame(fn)</div>
+    <div class="v">Runs <code>fn</code> just before the next paint. Use to schedule visual updates so they happen on the right side of a frame.</div>
+    <div class="k">scheduler.yield()</div>
+    <div class="v">Newer API (Chrome 129+) that lets a long task yield to the browser explicitly, then resume.</div>
+  </div>
+
+  <h3 id="yield">Yielding the Main Thread &mdash; A Worked Example</h3>
+
+  <p>Consider an "Add to Cart" handler that does five things synchronously:</p>
+
+<pre><code><span class="cm">// BAD: blocks the main thread for ~600ms</span>
+addToCartBtn.addEventListener(<span class="str">'click'</span>, <span class="kw">async</span> () =&gt; {
+  <span class="kw">const</span> response = <span class="kw">await</span> fetch(<span class="str">'/api/cart/add'</span>, { method: <span class="str">'POST'</span>, body: ... });
+  updateCartIcon();             <span class="cm">// re-render badge</span>
+  trackAnalyticsEvent();        <span class="cm">// expensive third-party call</span>
+  showSuccessAnimation();       <span class="cm">// large DOM mutation</span>
+  refreshRecommendations();     <span class="cm">// fetch + render carousel</span>
+  disableButton();              <span class="cm">// visual feedback</span>
+});</code></pre>
+
+  <p>The user clicks but sees nothing change until <em>all</em> five complete. Rewrite to give immediate feedback, then yield for the rest:</p>
+
+<pre><code><span class="cm">// GOOD: instant visual feedback, deferred non-essentials</span>
+addToCartBtn.addEventListener(<span class="str">'click'</span>, () =&gt; {
+  <span class="cm">// 1. Synchronous visual feedback &mdash; happens on the next paint</span>
+  requestAnimationFrame(() =&gt; {
+    addToCartBtn.disabled = <span class="kw">true</span>;
+    addToCartBtn.textContent = <span class="str">'Adding...'</span>;
+  });
+
+  <span class="cm">// 2. Critical async work after paint</span>
+  setTimeout(<span class="kw">async</span> () =&gt; {
+    <span class="kw">await</span> fetch(<span class="str">'/api/cart/add'</span>, { method: <span class="str">'POST'</span>, body: ... });
+    updateCartIcon();
+    showSuccessAnimation();
+  }, <span class="num">0</span>);
+
+  <span class="cm">// 3. Non-essential work, far later</span>
+  setTimeout(() =&gt; {
+    trackAnalyticsEvent();
+    refreshRecommendations();
+  }, <span class="num">200</span>);
+});</code></pre>
+
+  <p>The user perceives the button change instantly &mdash; INP drops from ~600&nbsp;ms to ~30&nbsp;ms even though total work is identical.</p>
+
+  <h4>Other INP tactics</h4>
+  <ul>
+    <li><strong>Break up long tasks</strong> &mdash; chop loops with <code>await scheduler.yield()</code> or <code>setTimeout</code> every few iterations.</li>
+    <li><strong>Move heavy work off-thread</strong> &mdash; Web Workers for parsing, sorting, image manipulation.</li>
+    <li><strong>Debounce/throttle input</strong> &mdash; don't fire on every keystroke; wait until typing pauses.</li>
+    <li><strong>Audit third-party tags</strong> &mdash; tag managers, A/B testing, chatbots. Each one can add hundreds of ms.</li>
+    <li><strong>Reduce DOM size</strong> &mdash; a 5000-node DOM is slow to update; aim under 1500 visible nodes per page.</li>
+    <li><strong>Avoid layout thrashing</strong> &mdash; batch DOM reads, then batch DOM writes; never alternate.</li>
+  </ul>
+
+  <!-- ========================================================== -->
+  <h2 id="wrapup"><span class="section-num">11.</span> Wrapping Up &mdash; Executive Summary</h2>
+
+  <p>If you take away nothing else, take this:</p>
+
+  <div class="vp-box">
+    <div class="box-title">The performance playbook</div>
+    <ol>
+      <li><strong>Measure real users</strong>, not your laptop. Field data &gt; lab data.</li>
+      <li><strong>Track p75</strong>, not averages. Google ranks on p75; tail users are your churn.</li>
+      <li><strong>Focus on the worst metric</strong> on the worst page. Don't optimize what's already good.</li>
+      <li><strong>Ship the easiest fix first</strong>. Compounded small wins beat one giant rewrite.</li>
+      <li><strong>Validate in production</strong>. Lab improvements don't always translate to field.</li>
+      <li><strong>Treat performance as a budget</strong>, not a project. Set per-page budgets in CI; block PRs that exceed them.</li>
+    </ol>
+  </div>
+
+  <h3 id="vp-cheatsheet">VP Cheatsheet &mdash; The 12 Numbers to Memorize</h3>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Metric</th><th>Good</th><th>Needs work</th><th>Poor</th><th>What it captures</th></tr></thead>
+    <tbody>
+      <tr><td>LCP</td><td>&le; 2.5s</td><td>&le; 4.0s</td><td>&gt; 4.0s</td><td>Main content visible</td></tr>
+      <tr><td>CLS</td><td>&le; 0.10</td><td>&le; 0.25</td><td>&gt; 0.25</td><td>Layout stability</td></tr>
+      <tr><td>INP</td><td>&le; 200ms</td><td>&le; 500ms</td><td>&gt; 500ms</td><td>Interaction responsiveness</td></tr>
+      <tr><td>TTFB</td><td>&le; 800ms</td><td>&le; 1.8s</td><td>&gt; 1.8s</td><td>Server speed</td></tr>
+      <tr><td>FCP</td><td>&le; 1.8s</td><td>&le; 3.0s</td><td>&gt; 3.0s</td><td>First visual signal</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Org-level checklist</h3>
+  <ul>
+    <li>RUM tool deployed across all production properties &mdash; <span class="badge b-good">Yes/No</span></li>
+    <li>p75 of all three CWVs published in a weekly exec dashboard</li>
+    <li>Synthetic tests in CI; PRs that regress performance budgets are blocked</li>
+    <li>CDN with HTTP/2 + HTTP/3 + Brotli enabled</li>
+    <li>Images served as WebP/AVIF with responsive <code>srcset</code></li>
+    <li>All <code>&lt;img&gt;</code> tags have <code>width</code> and <code>height</code></li>
+    <li>Hero image of every key landing page is preloaded with <code>fetchpriority="high"</code></li>
+    <li>Third-party scripts use <code>defer</code> or <code>async</code> by default</li>
+    <li>Cache-Control headers set on every static asset (1 year + immutable)</li>
+    <li>Quarterly performance OKR tied to revenue / conversion metric</li>
+  </ul>
+
+  <hr>
+
+  <p style="text-align:center; color: var(--dim); font-size: 0.85rem;">
+    Source course: <em>Web Performance Fundamentals</em> by Todd Gardner (Frontend Masters). This page is an executive-level expansion with additional industry context.
+  </p>
+
+</main>
+</div>
+
+<script>
+  // Highlight current sidebar link on scroll
+  const sections = document.querySelectorAll('h2[id], h3[id]');
+  const links = document.querySelectorAll('.sidebar a');
+
+  const setActive = () => {
+    let current = '';
+    sections.forEach(sec => {
+      const top = sec.getBoundingClientRect().top;
+      if (top < 100) current = sec.id;
+    });
+    links.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  };
+  document.addEventListener('scroll', setActive, { passive: true });
+  setActive();
+
+  // Close mobile sidebar on link click
+  document.querySelectorAll('.sidebar a').forEach(a => {
+    a.addEventListener('click', () => {
+      document.querySelector('.sidebar').classList.remove('open');
+    });
+  });
+</script>
+
+</body>
+</html>

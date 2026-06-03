@@ -1035,6 +1035,21 @@ spec:
 </div>
 
 <div class="def"><strong>Simple Definition:</strong> Ingress routes external HTTP/HTTPS traffic to internal Services based on hostname and URL path. An Ingress Controller (NGINX, Traefik) implements these rules.</div>
+
+<div class="real"><strong>Mental Model — Interface vs Implementation:</strong> Yes, exactly. Think of <strong>Ingress as an interface</strong> and the <strong>Ingress Controller as a concrete implementation</strong> of that interface. The Ingress object is pure declaration — it defines the <em>contract</em> ("requests to <code>api.example.com/v1</code> go to the <code>api-v1</code> Service") but has no behaviour on its own. The Ingress Controller (NGINX, Traefik, HAProxy, Envoy, AWS ALB) is the running code that <em>fulfills</em> that contract — it watches Ingress objects and actually moves the packets. Just like in code you can write to one interface and swap implementations, you can write one Ingress spec and swap the controller underneath (NGINX → Traefik) without changing your routing rules.
+  <pre><code>// The analogy in code:
+interface Ingress {            // the K8s Ingress object — just rules, no behaviour
+  route(host, path): Service
+}
+
+class NginxController implements Ingress { ... }   // NGINX Ingress Controller
+class TraefikController implements Ingress { ... }  // Traefik
+class AwsAlbController implements Ingress { ... }   // AWS ALB Controller
+
+// You program against the interface; the implementation does the real work:
+Ingress ingress = clusterPicksController();  // chosen via ingressClassName
+ingress.route("api.example.com", "/v1");     // same spec, any controller</code></pre>
+  One caveat where the analogy leaks: controllers add their own behaviour through <strong>annotations</strong> (rate limits, rewrites, auth), so two implementations of the "same" Ingress interface aren't always perfectly interchangeable — much like two implementations that honour the contract but expose extra vendor-specific methods.</div>
 <pre><code>apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
