@@ -1,0 +1,3410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flask — The Complete Guide</title>
+<meta name="description" content="Flask Mastery — the complete guide. Routing, templates, blueprints, sessions, auth, SQLAlchemy, Celery, Redis, deployment and interview prep.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0e0a;
+  --panel:#101208;
+  --card:#15180e;
+  --card2:#1a1e11;
+  --border:#2a2e1d;
+  --border-soft:#202415;
+  --ink:#edebdc;
+  --muted:#a6a390;
+  --faint:#767461;
+  --amber:#f4b942;
+  --amber-dim:#c98f2a;
+  --amber-soft:rgba(244,185,66,.10);
+  --sage:#a9c47f;
+  --sage-soft:rgba(169,196,127,.10);
+  --rust:#e0785a;
+  --rust-soft:rgba(224,120,90,.10);
+  --sky:#82b8d0;
+  --sky-soft:rgba(130,184,208,.10);
+  --code-bg:#0a0b06;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'Instrument Sans',system-ui,-apple-system,sans-serif;
+  --disp:'Bricolage Grotesque',var(--sans);
+  --sidebar-w:292px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(244,185,66,.07), transparent 60%),
+    radial-gradient(700px 420px at -10% 30%, rgba(169,196,127,.05), transparent 60%);
+}
+::selection{background:rgba(244,185,66,.28);color:#fff}
+
+/* ---------- progress bar ---------- */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;
+  background:linear-gradient(90deg,var(--amber),var(--sage));
+  box-shadow:0 0 12px rgba(244,185,66,.5);}
+
+/* ---------- floating buttons ---------- */
+.fab{
+  position:fixed;z-index:55;width:46px;height:46px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--card2);color:var(--amber);border:1px solid var(--border);
+  font-size:19px;cursor:pointer;transition:.2s;font-family:var(--mono);
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+}
+.fab:hover{border-color:var(--amber);transform:translateY(-2px)}
+#menuBtn{top:14px;left:14px;display:none}
+#topBtn{bottom:20px;right:18px;opacity:0;pointer-events:none;transform:translateY(8px)}
+#topBtn.show{opacity:1;pointer-events:auto;transform:none}
+
+/* ---------- sidebar ---------- */
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-w);z-index:50;
+  background:var(--panel);border-right:1px solid var(--border-soft);
+  overflow-y:auto;padding:26px 20px 40px;scrollbar-width:thin;
+  scrollbar-color:var(--border) transparent;
+}
+.sidebar::-webkit-scrollbar{width:5px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.brand-mark{
+  width:42px;height:42px;border-radius:12px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:linear-gradient(140deg,var(--amber-soft),transparent);
+  border:1px solid var(--border);color:var(--amber);
+}
+.brand h1{font-family:var(--disp);font-size:1.15rem;font-weight:800;letter-spacing:.01em;line-height:1.2}
+.brand small{display:block;font-family:var(--sans);font-weight:500;font-size:.72rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+.back-link{
+  display:inline-block;margin:14px 0 6px;font-size:.82rem;color:var(--muted);
+  text-decoration:none;border:1px solid var(--border);padding:5px 12px;border-radius:99px;transition:.2s;
+}
+.back-link:hover{color:var(--amber);border-color:var(--amber)}
+.nav-group{margin-top:22px}
+.nav-group h4{
+  font-family:var(--mono);font-size:.66rem;font-weight:700;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--faint);margin-bottom:8px;padding-left:10px;
+}
+.nav-group a{
+  display:flex;align-items:baseline;gap:9px;padding:6px 10px;border-radius:9px;
+  color:var(--muted);text-decoration:none;font-size:.86rem;font-weight:500;
+  transition:.15s;border:1px solid transparent;
+}
+.nav-group a .n{font-family:var(--mono);font-size:.68rem;color:var(--faint);min-width:18px}
+.nav-group a:hover{color:var(--ink);background:var(--card)}
+.nav-group a.active{color:var(--amber);background:var(--amber-soft);border-color:rgba(244,185,66,.22)}
+.nav-group a.active .n{color:var(--amber-dim)}
+.overlay{position:fixed;inset:0;background:rgba(6,7,4,.66);backdrop-filter:blur(2px);z-index:45;opacity:0;pointer-events:none;transition:.25s}
+.overlay.show{opacity:1;pointer-events:auto}
+
+/* ---------- main ---------- */
+main{position:relative;z-index:1;margin-left:var(--sidebar-w);padding:0 0 90px}
+.wrap{max-width:900px;margin:0 auto;padding:0 34px}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:96px 0 66px;overflow:hidden;border-bottom:1px solid var(--border-soft)}
+.hero .flask-art{
+  position:absolute;right:-30px;top:14px;width:300px;height:300px;opacity:.16;pointer-events:none;
+}
+.hero .eyebrow{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--amber);margin-bottom:18px;display:flex;align-items:center;gap:12px;
+}
+.hero .eyebrow::before{content:"";width:34px;height:1px;background:var(--amber)}
+.hero h2{
+  font-family:var(--disp);font-weight:800;font-size:clamp(2.6rem,6vw,4.4rem);
+  line-height:1.02;letter-spacing:-.02em;
+}
+.hero h2 span{color:var(--amber)}
+.hero p{max-width:560px;color:var(--muted);font-size:1.06rem;margin-top:20px}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
+.chip{
+  font-family:var(--mono);font-size:.72rem;padding:6px 13px;border-radius:99px;
+  border:1px solid var(--border);color:var(--muted);background:var(--card);
+}
+.chip.hot{color:var(--amber);border-color:rgba(244,185,66,.35);background:var(--amber-soft)}
+
+/* ---------- topic sections ---------- */
+section.topic{padding:70px 0 26px;border-bottom:1px solid var(--border-soft);scroll-margin-top:26px}
+.topic-head{display:flex;align-items:baseline;gap:18px;margin-bottom:26px}
+.topic-head .num{
+  font-family:var(--disp);font-weight:800;font-size:2.7rem;line-height:1;
+  color:transparent;-webkit-text-stroke:1.4px var(--amber);opacity:.85;flex-shrink:0;
+}
+.topic-head h2{font-family:var(--disp);font-weight:800;font-size:clamp(1.5rem,3.4vw,2.1rem);letter-spacing:-.01em}
+h3.sub{
+  font-family:var(--disp);font-weight:700;font-size:1.22rem;margin:40px 0 10px;
+  display:flex;align-items:center;gap:11px;
+}
+h3.sub::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--amber);transform:rotate(45deg);flex-shrink:0}
+p.lead{color:var(--muted);margin-bottom:14px}
+section.topic > .wrap > p{margin:12px 0;color:var(--ink)}
+strong{color:var(--ink);font-weight:600}
+em{color:var(--muted)}
+a{color:var(--amber)}
+
+/* ---------- knowledge cards ---------- */
+details.card{
+  margin:14px 0;border:1px solid var(--border);border-radius:14px;overflow:hidden;
+  background:var(--card);border-left:3px solid var(--amber);
+}
+details.card summary{
+  cursor:pointer;list-style:none;padding:13px 18px;user-select:none;
+  font-family:var(--mono);font-size:.75rem;font-weight:700;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--amber);display:flex;align-items:center;gap:10px;
+}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"−";margin-left:auto;font-size:1rem;color:var(--faint);font-family:var(--mono)}
+details.card:not([open]) summary::after{content:"+"}
+.card-body{padding:2px 20px 18px;color:var(--ink);font-size:.95rem}
+.card-body p{margin:8px 0}
+.card-body ul{margin:8px 0 4px;padding-left:2px;list-style:none}
+.card-body ul li{position:relative;padding:4px 0 4px 22px;color:var(--ink)}
+.card-body ul li::before{content:"▸";position:absolute;left:2px;color:var(--amber);font-size:.8rem;top:7px}
+.card-body code, section p code, td code, li code, .callout code{
+  font-family:var(--mono);font-size:.84em;background:var(--amber-soft);
+  color:#f6d287;padding:2px 6px;border-radius:6px;border:1px solid rgba(244,185,66,.15);
+}
+details.card.diff{border-left-color:var(--sky)}
+details.card.diff summary{color:var(--sky)}
+details.card.diff .card-body ul li::before{color:var(--sky)}
+details.card.gotcha{border-left-color:var(--rust)}
+details.card.gotcha summary{color:var(--rust)}
+details.card.gotcha .card-body ul li::before{content:"⚠";color:var(--rust);font-size:.72rem}
+details.card.real{border-left-color:var(--sage)}
+details.card.real summary{color:var(--sage)}
+details.card.real .card-body ul li::before{color:var(--sage)}
+
+/* ---------- callout ---------- */
+.callout{
+  margin:20px 0;padding:15px 19px;border-radius:12px;font-size:.94rem;
+  background:var(--sage-soft);border:1px solid rgba(169,196,127,.25);color:var(--ink);
+}
+.callout.warn{background:var(--rust-soft);border-color:rgba(224,120,90,.3)}
+.callout .tag{font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--sage);display:block;margin-bottom:5px}
+.callout.warn .tag{color:var(--rust)}
+
+/* ---------- code ---------- */
+.codebox{margin:18px 0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--code-bg)}
+.codebar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 15px;background:var(--card);border-bottom:1px solid var(--border-soft);
+}
+.codebar .lang{font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.codebar .dots{display:flex;gap:6px}
+.codebar .dots i{width:9px;height:9px;border-radius:50%;background:var(--border);display:block}
+.copy-btn{
+  font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;cursor:pointer;
+  background:transparent;border:1px solid var(--border);color:var(--muted);
+  padding:3px 11px;border-radius:7px;transition:.15s;
+}
+.copy-btn:hover{color:var(--amber);border-color:var(--amber)}
+pre{overflow-x:auto;padding:17px 19px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+pre::-webkit-scrollbar{height:6px}
+pre::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+pre code{
+  font-family:var(--mono);font-size:.83rem;line-height:1.75;color:#d9d7c6;
+  background:none;border:none;padding:0;white-space:pre;
+}
+.tok-c{color:#6f7a58;font-style:italic}
+.tok-s{color:#a9c47f}
+.tok-j{color:#f4b942}
+.tok-d{color:#f4b942}
+.tok-k{color:#ef8663}
+.tok-b{color:#82b8d0}
+.tok-n{color:#c9a0e8}
+
+/* ---------- tables ---------- */
+.tbl{margin:20px 0;overflow-x:auto;border:1px solid var(--border);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:520px}
+th{
+  text-align:left;padding:11px 15px;background:var(--card2);
+  font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);
+  border-bottom:1px solid var(--border);
+}
+td{padding:10px 15px;border-bottom:1px solid var(--border-soft);color:var(--ink);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:rgba(255,255,255,.012)}
+
+/* ---------- file tree ---------- */
+.tree{font-family:var(--mono);font-size:.8rem;line-height:1.9;color:#d9d7c6}
+.tree .dir{color:var(--amber);font-weight:700}
+.tree .cm{color:#6f7a58}
+
+/* ---------- interview ---------- */
+details.qa{
+  margin:11px 0;border:1px solid var(--border);border-radius:13px;background:var(--card);overflow:hidden;
+}
+details.qa summary{
+  cursor:pointer;list-style:none;padding:15px 19px;font-weight:600;font-size:.96rem;
+  display:flex;gap:13px;align-items:baseline;
+}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary .qn{font-family:var(--mono);font-size:.72rem;color:var(--amber);flex-shrink:0}
+details.qa summary::after{content:"+";margin-left:auto;color:var(--faint);font-family:var(--mono);flex-shrink:0}
+details.qa[open] summary::after{content:"−"}
+details.qa[open] summary{border-bottom:1px solid var(--border-soft);color:var(--amber)}
+.qa-body{padding:14px 20px 18px;font-size:.93rem;color:var(--ink)}
+.qa-body p{margin:7px 0}
+.qa-body ul{margin:7px 0;padding-left:20px}
+.qa-body li{margin:4px 0}
+
+/* ---------- footer ---------- */
+footer{padding:60px 0 20px;text-align:center;color:var(--faint);font-size:.85rem}
+footer .foot-links{display:flex;justify-content:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+footer a{color:var(--muted);text-decoration:none;border:1px solid var(--border);padding:7px 16px;border-radius:99px;font-size:.83rem;transition:.2s}
+footer a:hover{color:var(--amber);border-color:var(--amber)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  main{margin-left:0}
+  .sidebar{transform:translateX(-105%);transition:transform .28s ease;box-shadow:20px 0 60px rgba(0,0,0,.5)}
+  .sidebar.open{transform:none}
+  #menuBtn{display:flex}
+  section.topic{scroll-margin-top:76px}
+  .hero{padding-top:110px}
+  .hero .flask-art{width:200px;opacity:.1;right:-40px}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  body{font-size:15px}
+  .topic-head{gap:13px}
+  .topic-head .num{font-size:2rem}
+  pre code{font-size:.78rem}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button class="fab" id="menuBtn" aria-label="Menu">☰</button>
+<button class="fab" id="topBtn" aria-label="Scroll to top">↑</button>
+<div class="overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-mark">⚗</div>
+    <h1>Flask Mastery<small>The Complete Guide</small></h1>
+  </div>
+  <a class="back-link" href="python.html">← Back to Python</a>
+  <nav>
+    <div class="nav-group">
+      <h4>Getting Started</h4>
+      <a href="#intro"><span class="n">01</span>What is Flask?</a>
+      <a href="#setup"><span class="n">02</span>Setup &amp; First App</a>
+      <a href="#routing"><span class="n">03</span>Routing &amp; Methods</a>
+      <a href="#url-params"><span class="n">04</span>URL Variables</a>
+      <a href="#request-data"><span class="n">05</span>Query, Form &amp; JSON Data</a>
+    </div>
+    <div class="nav-group">
+      <h4>Request &amp; Response</h4>
+      <a href="#request-object"><span class="n">06</span>The Request Object</a>
+      <a href="#responses"><span class="n">07</span>Responses &amp; JSON</a>
+      <a href="#templates"><span class="n">08</span>Jinja2 Templates</a>
+      <a href="#static"><span class="n">09</span>Static Files</a>
+      <a href="#errors"><span class="n">10</span>Status Codes &amp; Errors</a>
+      <a href="#headers-cookies"><span class="n">11</span>Headers &amp; Cookies</a>
+      <a href="#sessions"><span class="n">12</span>Sessions</a>
+    </div>
+    <div class="nav-group">
+      <h4>Advanced</h4>
+      <a href="#blueprints"><span class="n">13</span>Blueprints</a>
+      <a href="#context"><span class="n">14</span>App &amp; Request Context</a>
+      <a href="#middleware"><span class="n">15</span>Middleware &amp; Hooks</a>
+      <a href="#auth"><span class="n">16</span>Authentication</a>
+      <a href="#database"><span class="n">17</span>Database (SQLAlchemy)</a>
+      <a href="#migrations"><span class="n">18</span>Migrations</a>
+      <a href="#forms"><span class="n">19</span>Forms &amp; Validation</a>
+      <a href="#uploads"><span class="n">20</span>File Uploads</a>
+      <a href="#rest-cors"><span class="n">21</span>REST APIs &amp; CORS</a>
+      <a href="#async"><span class="n">22</span>Async in Flask</a>
+    </div>
+    <div class="nav-group">
+      <h4>Production</h4>
+      <a href="#structure"><span class="n">23</span>Project Structure</a>
+      <a href="#testing"><span class="n">24</span>Testing</a>
+      <a href="#deployment"><span class="n">25</span>Deployment</a>
+    </div>
+    <div class="nav-group">
+      <h4>Infrastructure</h4>
+      <a href="#redis"><span class="n">26</span>Redis</a>
+      <a href="#celery"><span class="n">27</span>Celery</a>
+    </div>
+    <div class="nav-group">
+      <h4>Interview</h4>
+      <a href="#interview"><span class="n">28</span>Interview Questions</a>
+    </div>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <svg class="flask-art" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M80 20h40M88 20v55L38 165c-6 12 2 25 15 25h94c13 0 21-13 15-25L112 75V20" stroke="#f4b942" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M62 130h76" stroke="#f4b942" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="85" cy="155" r="6" fill="#f4b942"/>
+    <circle cx="112" cy="165" r="4" fill="#a9c47f"/>
+    <circle cx="100" cy="112" r="3" fill="#a9c47f"/>
+  </svg>
+  <div class="wrap">
+    <div class="eyebrow">Python · Web Framework</div>
+    <h2>Flask <span>Mastery</span></h2>
+    <p>The micro-framework that grew up. Every concept, every gotcha, every pattern — from <code style="font-family:var(--mono);font-size:.9em;color:var(--amber)">hello world</code> to production, explained with code.</p>
+    <div class="chips">
+      <span class="chip hot">28 topics</span>
+      <span class="chip">Flask 3.x</span>
+      <span class="chip">Python 3.9+</span>
+      <span class="chip">Werkzeug + Jinja2</span>
+      <span class="chip">WSGI</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== 01 WHAT IS FLASK ===================== -->
+<section class="topic" id="intro">
+<div class="wrap">
+<div class="topic-head"><span class="num">01</span><h2>What is Flask?</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Flask</strong> is a lightweight <strong>WSGI</strong> web framework for Python, created by <strong>Armin Ronacher</strong> and first released on <strong>April 1, 2010</strong> — it literally began as an April Fools' joke that turned into one of the most-used web frameworks on the planet. It's part of the <strong>Pallets Projects</strong> and sits on top of two libraries: <code>Werkzeug</code> (a WSGI toolkit that handles requests, responses, routing, and the dev server) and <code>Jinja2</code> (the template engine). It also uses <code>itsdangerous</code> (cryptographic signing for sessions) and <code>click</code> (the CLI).</p>
+<p>Flask calls itself a <strong>"micro"</strong> framework — not because it's only for small apps, but because the <em>core</em> is tiny and unopinionated. There's no built-in ORM, no form validation, no auth, no admin panel. You add exactly what you need through <strong>extensions</strong> (Flask-SQLAlchemy, Flask-Login, Flask-WTF, Flask-Migrate…). Flask gives you the skeleton; you choose the organs.</p>
+</div></details>
+
+<details class="card" open><summary>Key features</summary><div class="card-body">
+<ul>
+<li><strong>Decorator-based routing:</strong> <code>@app.route("/users")</code> maps a URL to a Python function (a "view function").</li>
+<li><strong>Jinja2 templates:</strong> full server-side HTML rendering with inheritance, filters, macros, and automatic XSS escaping.</li>
+<li><strong>Built-in dev server + debugger:</strong> auto-reload on save and an interactive in-browser traceback debugger (with a security PIN).</li>
+<li><strong>Sessions out of the box:</strong> cryptographically <em>signed</em> cookies via <code>itsdangerous</code> — no database needed.</li>
+<li><strong>Blueprints:</strong> split a large app into reusable, prefixable modules (like mini-apps).</li>
+<li><strong>Test client:</strong> <code>app.test_client()</code> for fast in-process testing without a real server.</li>
+<li><strong>Massive extension ecosystem:</strong> almost every problem has a mature <code>Flask-Something</code> package.</li>
+<li><strong>Application factory + contexts:</strong> patterns that make multiple app instances, testing, and configuration clean.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI:</strong> FastAPI is <strong>ASGI</strong> (async-first) with automatic validation via Pydantic and auto-generated Swagger docs. Flask is <strong>WSGI</strong> (sync), has no built-in validation or docs — you bolt those on. Flask is older, simpler, and better for server-rendered HTML apps; FastAPI is better for pure JSON APIs at high concurrency.</li>
+<li><strong>vs Django:</strong> Django is "batteries-included" — ORM, admin, auth, forms, migrations all built in, with strong conventions. Flask gives you freedom and a smaller mental model, but <em>you</em> make the architectural decisions. Django scales teams; Flask scales flexibility.</li>
+<li><strong>vs Express (Node.js):</strong> Nearly identical philosophy — tiny core, middleware/extensions for everything. Flask is Express's closest cousin in Python.</li>
+<li><strong>vs Bottle:</strong> Bottle is even smaller (single file, zero deps). Flask has a far bigger ecosystem and better tooling.</li>
+<li><strong>vs Quart:</strong> Quart is Flask's official async twin — same API, but ASGI-based with real <code>async/await</code> concurrency.</li>
+</ul>
+</div></details>
+
+<details class="card" open><summary>Why use it</summary><div class="card-body">
+<p>Flask has a famously <strong>gentle learning curve</strong> — a working app is 5 lines. It's perfect for <strong>server-rendered websites</strong> (templates are first-class), <strong>small-to-medium APIs</strong>, <strong>ML model demos</strong>, <strong>internal dashboards</strong>, <strong>prototypes that become products</strong>, and <strong>teaching</strong>. Because it's unopinionated, it never fights your architecture — you can structure a Flask project like a microservice, a monolith, or anything between. And with 14+ years of production history, the ecosystem answers essentially every question.</p>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Synchronous by default:</strong> one blocked request occupies a whole worker. Heavy concurrency needs more workers/threads, caching, or a task queue — not <code>async def</code> (see topic 22).</li>
+<li><strong>No validation built in:</strong> <code>request.form["age"]</code> gives you a <em>string</em>; you convert and validate yourself (or use Flask-WTF / marshmallow / pydantic).</li>
+<li><strong>Context magic:</strong> <code>request</code>, <code>session</code>, <code>g</code>, and <code>current_app</code> are proxies that only exist during a request/app context — using them outside one raises <code>RuntimeError: Working outside of request context</code>.</li>
+<li><strong>Structure is on you:</strong> beginners often stuff everything into one file and hit circular imports the moment they split it — the app factory pattern (topic 23) is the cure.</li>
+</ul>
+</div></details>
+
+<details class="card real" open><summary>Real-world examples</summary><div class="card-body">
+<p><strong>Pinterest</strong> ran its API on Flask at massive scale, <strong>LinkedIn</strong> and <strong>Netflix</strong> use it for internal tools and services, <strong>Apache Airflow's</strong> entire web UI is a Flask app, and <strong>Reddit-scale</strong> numbers of startups, ML demos (every Hugging Face Spaces Gradio-less demo era), dashboards, and university courses run on it. If a Python dev has built a website, odds are their first one was Flask.</p>
+</div></details>
+
+<h3 class="sub">Flask vs FastAPI vs Django</h3>
+<div class="tbl"><table>
+<tr><th>Feature</th><th>Flask</th><th>FastAPI</th><th>Django</th></tr>
+<tr><td>Protocol</td><td>WSGI (sync)</td><td>ASGI (async)</td><td>WSGI / ASGI</td></tr>
+<tr><td>Philosophy</td><td>Micro, unopinionated</td><td>API-first, typed</td><td>Batteries-included</td></tr>
+<tr><td>Validation</td><td>Manual / extensions</td><td>Automatic (Pydantic)</td><td>Forms / DRF serializers</td></tr>
+<tr><td>Auto API docs</td><td>No (add flasgger/smorest)</td><td>Yes (Swagger + ReDoc)</td><td>Via DRF plugins</td></tr>
+<tr><td>Templates</td><td>Jinja2 (first-class)</td><td>Jinja2 (optional)</td><td>Django templates</td></tr>
+<tr><td>ORM</td><td>Pick your own</td><td>Pick your own</td><td>Built-in</td></tr>
+<tr><td>Admin panel</td><td>No (Flask-Admin)</td><td>No</td><td>Yes, built-in</td></tr>
+<tr><td>Learning curve</td><td>Very easy</td><td>Easy</td><td>Steep</td></tr>
+<tr><td>Best for</td><td>Websites, small APIs, prototypes</td><td>Modern JSON APIs, ML serving</td><td>Large content-driven apps</td></tr>
+</table></div>
+
+<div class="callout"><span class="tag">Mental model</span>
+Flask = <strong>Werkzeug</strong> (HTTP plumbing) + <strong>Jinja2</strong> (HTML rendering) + a thin, elegant glue layer with routing, contexts, sessions, and blueprints. Everything else is an extension.
+</div>
+</div>
+</section>
+
+<!-- ===================== 02 SETUP ===================== -->
+<section class="topic" id="setup">
+<div class="wrap">
+<div class="topic-head"><span class="num">02</span><h2>Setup &amp; First App</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>Setting up Flask means creating a <strong>virtual environment</strong>, installing the <code>flask</code> package, writing a file that creates a <code>Flask</code> application object, and running it with the built-in <strong>Werkzeug development server</strong>. Unlike FastAPI (which needs a separate ASGI server like uvicorn even in dev), Flask ships its own dev server — <code>flask run</code> or <code>app.run()</code> just works. In production you swap the dev server for <strong>gunicorn</strong> or <strong>waitress</strong> (topic 25).</p>
+</div></details>
+
+<details class="card" open><summary>Installation &amp; running</summary><div class="card-body">
+<ul>
+<li><code>python -m venv .venv</code> then <code>source .venv/bin/activate</code> (Windows: <code>.venv\Scripts\activate</code>) — always isolate deps.</li>
+<li><code>pip install flask</code> — installs Flask + Werkzeug + Jinja2 + itsdangerous + click + blinker.</li>
+<li><strong>Run (modern way):</strong> <code>flask --app main run --debug</code> — <code>main</code> is the module, <code>--debug</code> enables reload + debugger.</li>
+<li><strong>Run (code way):</strong> put <code>app.run(debug=True)</code> under <code>if __name__ == "__main__":</code> and do <code>python main.py</code>.</li>
+<li><strong>Auto-discovery:</strong> if your file is named <code>app.py</code> or <code>wsgi.py</code>, plain <code>flask run</code> finds it automatically.</li>
+<li><strong>Default port:</strong> 5000. Change with <code>flask run --port 8000 --host 0.0.0.0</code>.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>macOS port 5000 conflict:</strong> AirPlay Receiver squats on port 5000 — you get mystery 403s. Use <code>--port 5001</code> or disable AirPlay Receiver.</li>
+<li><strong><code>debug=True</code> in production is a critical vulnerability:</strong> the Werkzeug debugger lets anyone with the PIN (and sometimes without) execute arbitrary Python on your server. Never ship it.</li>
+<li><strong><code>FLASK_ENV</code> is dead:</strong> deprecated since Flask 2.2 — use <code>--debug</code> or <code>FLASK_DEBUG=1</code> instead.</li>
+<li><strong><code>__name__</code> matters:</strong> <code>Flask(__name__)</code> tells Flask where the app lives so it can find <code>templates/</code> and <code>static/</code> folders relative to it.</li>
+<li><strong>Reloader runs your file twice:</strong> in debug mode the module imports twice (parent + child process) — module-level side effects fire twice.</li>
+</ul>
+</div></details>
+
+<h3 class="sub">Hello World</h3>
+<p class="lead">A complete working web app — routing, JSON, and HTML in a dozen lines.</p>
+
+<div class="codebox"><div class="codebar"><span class="lang">bash</span></div><pre><code># Create project + install
+python -m venv .venv
+source .venv/bin/activate
+pip install flask</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · main.py</span></div><pre><code>from flask import Flask
+
+app = Flask(__name__)        # __name__ = current module; Flask uses it
+                             # to locate templates/ and static/
+
+@app.route("/")
+def home():
+    return "&lt;h1&gt;Hello, World!&lt;/h1&gt;"     # returning a string = HTML response
+
+@app.route("/api/health")
+def health():
+    return {"status": "ok"}              # returning a dict = auto JSON!
+
+@app.route("/about")
+def about():
+    return "This is the about page."
+
+if __name__ == "__main__":
+    app.run(debug=True)      # dev server with auto-reload + debugger</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">bash</span></div><pre><code># Option 1 — run through the flask CLI (recommended)
+flask --app main run --debug
+
+# Option 2 — run the file directly
+python main.py
+
+# main     = the file main.py
+# --debug  = auto-restart on changes + interactive debugger (DEV ONLY)
+
+# Now visit:
+# http://127.0.0.1:5000            → Hello, World!
+# http://127.0.0.1:5000/api/health → {"status": "ok"}</code></pre></div>
+
+<div class="callout"><span class="tag">That's it</span>
+No config files, no project generator, no boilerplate. One import, one object, one decorator per route. This simplicity is the entire reason Flask won a generation of Python developers.
+</div>
+
+<h3 class="sub">What debug mode gives you</h3>
+<div class="tbl"><table>
+<tr><th>Feature</th><th>What it does</th><th>Why it matters</th></tr>
+<tr><td>Auto-reloader</td><td>Restarts the server when a file changes</td><td>No manual restarts while coding</td></tr>
+<tr><td>Interactive debugger</td><td>In-browser traceback with a live Python console at every frame</td><td>Inspect variables at the crash site</td></tr>
+<tr><td>Debugger PIN</td><td>Console locked behind a PIN printed at startup</td><td>Weak protection — still never expose it publicly</td></tr>
+<tr><td>Better errors</td><td>Full stack traces instead of a bare 500 page</td><td>Faster debugging</td></tr>
+</table></div>
+</div>
+</section>
+
+<!-- ===================== 03 ROUTING ===================== -->
+<section class="topic" id="routing">
+<div class="wrap">
+<div class="topic-head"><span class="num">03</span><h2>Routing &amp; HTTP Methods</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Routing</strong> maps an incoming request (method + URL) to a Python <strong>view function</strong>. In Flask you attach <code>@app.route("/path")</code> to a function. By default a route only answers <code>GET</code> (and <code>HEAD</code>/<code>OPTIONS</code>, which Flask adds automatically); other verbs are declared with <code>methods=["GET", "POST"]</code>. Since <strong>Flask 2.0</strong> there are also shortcuts: <code>@app.get()</code>, <code>@app.post()</code>, <code>@app.put()</code>, <code>@app.patch()</code>, <code>@app.delete()</code>. Under the hood, every decorator call becomes <code>app.add_url_rule(rule, endpoint, view_func)</code> registered into Werkzeug's URL map.</p>
+</div></details>
+
+<details class="card" open><summary>HTTP method semantics</summary><div class="card-body">
+<ul>
+<li><code>GET</code> — <strong>read</strong>, idempotent, cacheable, no body. <code>GET /users/42</code>.</li>
+<li><code>POST</code> — <strong>create</strong> / submit, not idempotent. Form submissions and resource creation.</li>
+<li><code>PUT</code> — <strong>replace</strong> the entire resource, idempotent.</li>
+<li><code>PATCH</code> — <strong>partial update</strong>, only the fields sent.</li>
+<li><code>DELETE</code> — <strong>remove</strong>, idempotent, often returns <code>204 No Content</code>.</li>
+<li>If a request uses a verb the route doesn't allow → Flask automatically returns <strong>405 Method Not Allowed</strong>.</li>
+</ul>
+</div></details>
+
+<details class="card" open><summary>Route features</summary><div class="card-body">
+<ul>
+<li><strong>Endpoint names:</strong> every route has an endpoint (defaults to the function name) used by <code>url_for("home")</code> to build URLs — never hardcode URLs in templates or redirects.</li>
+<li><strong>Multiple routes, one function:</strong> stack decorators — <code>@app.route("/")</code> and <code>@app.route("/index")</code> on the same view.</li>
+<li><strong>Trailing slash rule (unique to Flask):</strong> a rule ending in <code>/</code> (like <code>/projects/</code>) acts like a folder — visiting <code>/projects</code> <em>redirects</em> to <code>/projects/</code>. A rule without the slash (<code>/about</code>) acts like a file — visiting <code>/about/</code> is a <strong>404</strong>.</li>
+<li><strong>Smart matching order:</strong> Werkzeug ranks rules by specificity automatically — unlike FastAPI, you don't have to define <code>/users/me</code> before <code>/users/&lt;id&gt;</code>; static parts win over converters.</li>
+<li><strong>Class-based views:</strong> <code>MethodView</code> groups <code>get()/post()/delete()</code> methods into one class (topic 21).</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI:</strong> FastAPI uses one decorator per verb (<code>@app.get</code>, <code>@app.post</code>) and matches routes in <em>registration order</em>. Flask traditionally uses one decorator with a <code>methods</code> list and Werkzeug ranks routes by specificity.</li>
+<li><strong>vs Django:</strong> Django separates routing into <code>urls.py</code> files with <code>path()</code> entries — more ceremony, but one place to audit all URLs.</li>
+<li><strong>vs Express:</strong> <code>app.get('/users', handler)</code> — same feel; Express also matches in registration order.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Forgetting <code>methods=["POST"]</code>:</strong> your form POST hits a GET-only route → 405. The #1 beginner error.</li>
+<li><strong>Duplicate endpoint names:</strong> two view functions with the same name (e.g., after copy-paste) → <code>AssertionError: View function mapping is overwriting an existing endpoint</code>.</li>
+<li><strong>Trailing slash surprises:</strong> API clients that don't follow redirects can break on <code>/projects</code> → 308 redirect → <code>/projects/</code>. Pick a convention and stick to it.</li>
+<li><strong>Using GET for mutations:</strong> breaks caching, prefetching, and CSRF assumptions — mutations belong in POST/PUT/PATCH/DELETE.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, request
+
+app = Flask(__name__)
+
+# ── Classic style: one decorator, methods list ──
+@app.route("/users", methods=["GET", "POST"])
+def users():
+    if request.method == "POST":
+        return {"created": True}, 201     # handle create
+    return {"users": ["a", "b"]}          # handle list
+
+# ── Modern shortcuts (Flask 2.0+) — one function per verb ──
+@app.get("/items")
+def list_items():
+    return {"items": []}
+
+@app.post("/items")
+def create_item():
+    return {"created": True}, 201
+
+@app.put("/items/&lt;int:item_id&gt;")
+def replace_item(item_id):
+    return {"replaced": item_id}
+
+@app.patch("/items/&lt;int:item_id&gt;")
+def update_item(item_id):
+    return {"patched": item_id}
+
+@app.delete("/items/&lt;int:item_id&gt;")
+def delete_item(item_id):
+    return "", 204
+
+# ── Multiple URLs → one view ──
+@app.route("/")
+@app.route("/home")
+def home():
+    return "Home page"
+
+# ── url_for: build URLs from endpoint names ──
+from flask import url_for, redirect
+
+@app.get("/old-page")
+def old_page():
+    return redirect(url_for("home"))       # → "/"
+    # url_for("list_items")                → "/items"
+    # url_for("replace_item", item_id=7)   → "/items/7"
+    # url_for("home", _external=True)      → "http://localhost:5000/"</code></pre></div>
+
+<div class="callout"><span class="tag">Rule of thumb</span>
+Always generate URLs with <code>url_for()</code>. If you ever rename a path, every template, redirect, and test keeps working because they reference the <em>endpoint</em>, not the string.
+</div>
+</div>
+</section>
+
+<!-- ===================== 04 URL VARIABLES ===================== -->
+<section class="topic" id="url-params">
+<div class="wrap">
+<div class="topic-head"><span class="num">04</span><h2>URL Variables (Path Parameters)</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>URL variables</strong> are dynamic segments in a route declared with angle brackets: <code>/users/&lt;user_id&gt;</code>. Flask captures the segment and passes it to your view function as a keyword argument. A <strong>converter</strong> prefix like <code>&lt;int:user_id&gt;</code> tells Werkzeug to only match that pattern <em>and</em> to convert the value to that Python type before your function runs. Unlike FastAPI, the type lives in the <em>URL rule</em>, not in the function's type hints — and a non-matching value gives a <strong>404</strong> (route doesn't match), not a 422 validation error.</p>
+</div></details>
+
+<details class="card" open><summary>Built-in converters</summary><div class="card-body">
+<ul>
+<li><code>string</code> — (default) any text <em>without</em> slashes. <code>/user/&lt;username&gt;</code>.</li>
+<li><code>int</code> — positive integers. <code>/post/&lt;int:id&gt;</code> matches <code>/post/42</code>, 404s on <code>/post/abc</code>.</li>
+<li><code>float</code> — positive floats. <code>/price/&lt;float:amount&gt;</code>.</li>
+<li><code>path</code> — like string but <em>accepts slashes</em>. <code>/files/&lt;path:subpath&gt;</code> captures <code>docs/a/b.txt</code>.</li>
+<li><code>uuid</code> — UUID strings, converted to a <code>uuid.UUID</code> object.</li>
+<li><code>any</code> — one of a fixed set: <code>/&lt;any(css, js, img):folder&gt;</code>.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI:</strong> FastAPI declares type on the function (<code>user_id: int</code>) and returns <code>422</code> with an error body on mismatch. Flask declares type in the rule and returns <code>404</code> — the route simply never matches.</li>
+<li><strong>vs Django:</strong> <code>path("users/&lt;int:user_id&gt;/", view)</code> — Django copied Flask's converter style almost exactly.</li>
+<li><strong>vs Express:</strong> <code>/users/:id</code> — everything arrives as a string; you <code>parseInt</code> manually.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong><code>int</code> means non-negative:</strong> <code>&lt;int:id&gt;</code> won't match <code>-5</code>; it 404s. Use <code>int(signed=True)</code> in a custom rule or accept a string.</li>
+<li><strong>Parameter names must match:</strong> the name in <code>&lt;int:user_id&gt;</code> must equal the function argument <code>user_id</code>, or Flask raises a TypeError at request time.</li>
+<li><strong><code>path</code> converter security:</strong> capturing slashes means <code>../../etc/passwd</code>-style input can arrive — never join it directly to a filesystem path; use <code>send_from_directory()</code> or <code>werkzeug.utils.safe_join()</code>.</li>
+<li><strong>Validation beyond type:</strong> converters check <em>format</em> only. Range checks (<code>id &gt; 0</code> and exists in DB) are on you — typically <code>db.get_or_404()</code>.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code># ── Basic capture (default = string) ──
+@app.get("/user/&lt;username&gt;")
+def show_user(username):
+    return f"User: {username}"
+
+# GET /user/yatin → "User: yatin"
+
+# ── Typed converters ──
+@app.get("/post/&lt;int:post_id&gt;")
+def show_post(post_id):
+    return {"post_id": post_id, "type": str(type(post_id).__name__)}
+
+# GET /post/42  → {"post_id": 42, "type": "int"}
+# GET /post/abc → 404 Not Found  (route never matches)
+
+@app.get("/files/&lt;path:subpath&gt;")
+def show_file(subpath):
+    return f"Path: {subpath}"        # /files/docs/a/b.txt → "docs/a/b.txt"
+
+@app.get("/order/&lt;uuid:order_id&gt;")
+def show_order(order_id):
+    return {"order": str(order_id)}  # order_id is a real uuid.UUID object
+
+# ── Multiple variables ──
+@app.get("/repos/&lt;owner&gt;/&lt;repo&gt;/issues/&lt;int:number&gt;")
+def issue(owner, repo, number):
+    return {"owner": owner, "repo": repo, "issue": number}
+
+# ── Fixed choices ──
+@app.get("/&lt;any(about, contact, help):page&gt;")
+def static_page(page):
+    return f"Rendering the {page} page"
+
+# ── Custom converter (advanced) ──
+from werkzeug.routing import BaseConverter
+
+class SlugConverter(BaseConverter):
+    regex = r"[a-z0-9]+(?:-[a-z0-9]+)*"     # lowercase-words-with-dashes
+
+app.url_map.converters["slug"] = SlugConverter
+
+@app.get("/blog/&lt;slug:post_slug&gt;")
+def blog_post(post_slug):
+    return f"Post: {post_slug}"</code></pre></div>
+</div>
+</section>
+
+<!-- ===================== 05 REQUEST DATA ===================== -->
+<section class="topic" id="request-data">
+<div class="wrap">
+<div class="topic-head"><span class="num">05</span><h2>Query, Form &amp; JSON Data</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>Everything the client sends besides the path lives on the global <code>request</code> object (imported from <code>flask</code>). The three big buckets are: <strong>query string</strong> data in <code>request.args</code> (<code>?page=2&amp;q=phone</code>), <strong>HTML form</strong> data in <code>request.form</code> (POST bodies with <code>application/x-www-form-urlencoded</code> or <code>multipart/form-data</code>), and <strong>JSON</strong> bodies via <code>request.get_json()</code>. Unlike FastAPI, nothing is declared in the function signature — you reach into <code>request</code> and pull values out manually, converting and validating yourself.</p>
+</div></details>
+
+<details class="card" open><summary>The data buckets</summary><div class="card-body">
+<ul>
+<li><code>request.args</code> — query string params. A <code>MultiDict</code> (a dict where keys can repeat).</li>
+<li><code>request.form</code> — form body fields from POST/PUT.</li>
+<li><code>request.values</code> — <code>args</code> + <code>form</code> combined (use sparingly; be explicit).</li>
+<li><code>request.get_json()</code> — parses a JSON body into Python dict/list.</li>
+<li><code>request.json</code> — property version; raises 415 if Content-Type isn't <code>application/json</code>.</li>
+<li><code>request.files</code> — uploaded files (topic 20).</li>
+<li><code>request.data</code> — raw body bytes when nothing else fits.</li>
+</ul>
+</div></details>
+
+<details class="card" open><summary>Safe access patterns</summary><div class="card-body">
+<ul>
+<li><code>request.args.get("page", default=1, type=int)</code> — the golden pattern: default + automatic conversion; returns the default if missing <em>or</em> if conversion fails.</li>
+<li><code>request.args.getlist("tag")</code> — <code>?tag=a&amp;tag=b</code> → <code>["a", "b"]</code>.</li>
+<li><code>request.form["email"]</code> — bracket access on a <em>missing</em> key doesn't raise KeyError to you — Werkzeug converts it into an automatic <strong>400 Bad Request</strong> response.</li>
+<li><code>request.get_json(silent=True)</code> — returns <code>None</code> instead of raising on bad/missing JSON.</li>
+<li><code>request.get_json(force=True)</code> — parse even if the Content-Type header is wrong (useful for sloppy clients; use consciously).</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI:</strong> FastAPI turns function parameters into query params and Pydantic models into validated bodies — declarative, automatic 422s, auto docs. Flask is imperative: you fetch, you convert, you validate, you decide the error format.</li>
+<li><strong>vs Django:</strong> <code>request.GET</code> / <code>request.POST</code> — same idea, different names; Django forms add validation.</li>
+<li><strong>vs Express:</strong> <code>req.query</code>, <code>req.body</code> (with <code>express.json()</code> middleware) — nearly identical manual style.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Everything is a string:</strong> <code>request.args.get("page")</code> returns <code>"2"</code>, not <code>2</code>. Always pass <code>type=int</code> or convert explicitly.</li>
+<li><strong><code>request.form</code> vs JSON confusion:</strong> a fetch/axios call sending JSON puts <em>nothing</em> in <code>request.form</code> — it's in <code>get_json()</code>. Mixing these up is the most common "my data is empty" bug.</li>
+<li><strong><code>type=</code> swallows errors:</strong> <code>?page=abc</code> with <code>type=int</code> silently returns the default — great for UX, bad if you needed to reject it. Validate explicitly for APIs.</li>
+<li><strong>Checkbox absence:</strong> unchecked HTML checkboxes send nothing at all — test with <code>"remember" in request.form</code>.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, request
+
+app = Flask(__name__)
+
+# ── Query parameters:  GET /search?q=laptop&amp;page=2&amp;tag=new&amp;tag=sale ──
+@app.get("/search")
+def search():
+    q     = request.args.get("q", default="", type=str)
+    page  = request.args.get("page", default=1, type=int)   # "2" → 2
+    limit = request.args.get("limit", default=10, type=int)
+    tags  = request.args.getlist("tag")                     # ["new", "sale"]
+
+    if not q:
+        return {"error": "q is required"}, 400              # manual validation!
+
+    return {"q": q, "page": page, "limit": limit, "tags": tags}
+
+# ── Form data:  POST with &lt;form method="post"&gt; ──
+@app.post("/register")
+def register():
+    name  = request.form.get("name", "").strip()
+    email = request.form["email"]        # missing key → automatic 400 response
+    age   = request.form.get("age", type=int)
+
+    errors = []
+    if len(name) &lt; 2:
+        errors.append("name too short")
+    if age is not None and not (0 &lt;= age &lt;= 150):
+        errors.append("age out of range")
+    if errors:
+        return {"errors": errors}, 400
+
+    return {"name": name, "email": email, "age": age}, 201
+
+# ── JSON body:  POST /api/users  {"name": "Yatin", "email": "y@dev.com"} ──
+@app.post("/api/users")
+def create_user():
+    data = request.get_json(silent=True)   # None if body isn't valid JSON
+    if data is None:
+        return {"error": "expected JSON body"}, 400
+
+    name  = data.get("name")
+    email = data.get("email")
+    if not name or not email:
+        return {"error": "name and email are required"}, 400
+
+    return {"created": {"name": name, "email": email}}, 201</code></pre></div>
+
+<h3 class="sub">Which bucket has my data?</h3>
+<div class="tbl"><table>
+<tr><th>Client sends</th><th>Content-Type</th><th>Read it with</th></tr>
+<tr><td><code>?page=2</code> in the URL</td><td>—</td><td><code>request.args</code></td></tr>
+<tr><td>HTML <code>&lt;form&gt;</code> submit</td><td>x-www-form-urlencoded</td><td><code>request.form</code></td></tr>
+<tr><td>Form with file input</td><td>multipart/form-data</td><td><code>request.form</code> + <code>request.files</code></td></tr>
+<tr><td>fetch/axios JSON</td><td>application/json</td><td><code>request.get_json()</code></td></tr>
+<tr><td>Raw payload (webhooks, XML)</td><td>anything</td><td><code>request.data</code> (bytes)</td></tr>
+</table></div>
+</div>
+</section>
+
+<!-- ===================== 06 REQUEST OBJECT ===================== -->
+<section class="topic" id="request-object">
+<div class="wrap">
+<div class="topic-head"><span class="num">06</span><h2>The Request Object</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><code>request</code> is Flask's global object representing the <strong>current incoming HTTP request</strong>. You import it once (<code>from flask import request</code>) and it magically always refers to the request being handled <em>right now</em> — even with multiple concurrent requests in different threads. This works because <code>request</code> is not a normal object but a <strong>context-local proxy</strong>: each worker/thread/context gets its own real request object behind the shared proxy (modern Werkzeug implements this with Python <code>contextvars</code>). This design is why Flask views don't need a <code>request</code> parameter like Django/Express handlers do.</p>
+</div></details>
+
+<details class="card" open><summary>Most useful attributes</summary><div class="card-body">
+<ul>
+<li><code>request.method</code> — <code>"GET"</code>, <code>"POST"</code>, …</li>
+<li><code>request.path</code> — <code>/users/42</code> · <code>request.full_path</code> — with query string · <code>request.url</code> — absolute URL.</li>
+<li><code>request.headers</code> — case-insensitive dict of headers: <code>request.headers.get("Authorization")</code>.</li>
+<li><code>request.cookies</code> — dict of cookies sent by the client.</li>
+<li><code>request.remote_addr</code> — client IP (see gotcha about proxies).</li>
+<li><code>request.is_json</code> — True when Content-Type is JSON · <code>request.content_type</code> · <code>request.content_length</code>.</li>
+<li><code>request.endpoint</code> / <code>request.view_args</code> / <code>request.blueprint</code> — which route matched and with what values.</li>
+<li><code>request.args / form / files / get_json() / data</code> — payload buckets (topic 05).</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs Django / Express:</strong> both pass <code>request</code> (or <code>req</code>) explicitly into every handler. Flask injects nothing — the proxy import gives cleaner signatures at the cost of "magic."</li>
+<li><strong>vs FastAPI:</strong> FastAPI mostly hides the request behind declared parameters; you can still ask for the raw <code>Request</code> object when needed. Flask is the opposite: raw request first, sugar optional.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>"Working outside of request context":</strong> touching <code>request</code> in a background thread, at import time, or in the shell raises RuntimeError. Use <code>app.test_request_context()</code> in tests/scripts, and pass plain values into threads/tasks instead of the proxy.</li>
+<li><strong><code>remote_addr</code> behind a proxy:</strong> with nginx/a load balancer in front, <code>remote_addr</code> is the proxy's IP. Apply <code>ProxyFix</code> middleware (topic 15) so <code>X-Forwarded-For</code> is trusted correctly — and only trust it from your own proxy.</li>
+<li><strong>The proxy isn't the object:</strong> <code>request</code> is a stand-in. If a library needs the real object, use <code>request._get_current_object()</code> (rare, e.g., passing into a closure that outlives the request).</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/inspect", methods=["GET", "POST"])
+def inspect():
+    return {
+        "method":       request.method,
+        "path":         request.path,
+        "url":          request.url,
+        "query":        request.args.to_dict(),
+        "headers": {
+            "user_agent":  request.headers.get("User-Agent"),
+            "auth":        request.headers.get("Authorization"),
+            "content_type": request.content_type,
+        },
+        "cookies":      request.cookies.to_dict() if request.cookies else {},
+        "client_ip":    request.remote_addr,
+        "is_json":      request.is_json,
+        "endpoint":     request.endpoint,     # "inspect"
+        "view_args":    request.view_args,     # matched URL variables
+    }
+
+# ── Using the request in helper functions (no parameter passing!) ──
+def current_locale():
+    # request works anywhere *during* a request — even in helpers
+    return request.headers.get("Accept-Language", "en")[:2]
+
+@app.get("/greet")
+def greet():
+    lang = current_locale()
+    return {"hello": "hola" if lang == "es" else "hello"}</code></pre></div>
+
+<div class="callout"><span class="tag">Mental model</span>
+Think of <code>request</code>, <code>session</code>, <code>g</code>, and <code>current_app</code> as <strong>per-request global variables</strong>. Flask pushes a fresh set when a request starts and pops them when it ends. Topic 14 goes deep on how.
+</div>
+</div>
+</section>
+
+<!-- ===================== 07 RESPONSES ===================== -->
+<section class="topic" id="responses">
+<div class="wrap">
+<div class="topic-head"><span class="num">07</span><h2>Responses &amp; JSON</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>Whatever a view function <strong>returns</strong> becomes the HTTP response. Flask is famously flexible here: return a <strong>string</strong> (HTML body, 200), a <strong>dict or list</strong> (auto-serialized to JSON — dicts since Flask 1.1, lists since 2.2), a <strong>tuple</strong> of <code>(body, status)</code> or <code>(body, status, headers)</code>, a full <strong><code>Response</code></strong> object, or a <strong>generator</strong> (streaming). Helpers like <code>jsonify()</code>, <code>make_response()</code>, <code>redirect()</code>, <code>abort()</code>, <code>send_file()</code>, and <code>render_template()</code> all ultimately produce a <code>Response</code>.</p>
+</div></details>
+
+<details class="card" open><summary>Return value cheat-sheet</summary><div class="card-body">
+<ul>
+<li><code>return "hi"</code> → 200, <code>text/html</code>.</li>
+<li><code>return {"ok": True}</code> → 200, <code>application/json</code> (auto-jsonify).</li>
+<li><code>return {"err": "nope"}, 404</code> → JSON with a status code.</li>
+<li><code>return body, 201, {"X-Total": "5"}</code> → body + status + extra headers.</li>
+<li><code>return jsonify(items)</code> → explicit JSON (needed for top-level non-dict types on old Flask, and to be unambiguous).</li>
+<li><code>return redirect(url_for("home"))</code> → 302 redirect.</li>
+<li><code>abort(404)</code> → raise an HTTP error immediately (handled by error handlers, topic 10).</li>
+<li><code>return send_file("report.pdf")</code> → file download / inline file.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI:</strong> FastAPI serializes through a declared <code>response_model</code>, filtering fields and validating output. Flask serializes exactly what you return — nothing is filtered, so leaking a <code>password_hash</code> field is on you.</li>
+<li><strong>vs Express:</strong> <code>res.status(201).json({...})</code> — Express mutates a response object; Flask builds one from the return value. Same power, different ergonomics.</li>
+<li><strong>vs Django:</strong> you must construct <code>JsonResponse(...)</code> / <code>HttpResponse(...)</code> explicitly every time.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Returning <code>None</code>:</strong> forgetting a return in some branch → <code>TypeError: The view function did not return a valid response</code>.</li>
+<li><strong>jsonify sorts/escapes:</strong> Flask's JSON is UTF-8 safe and (configurably) key-sorted; don't string-build JSON by hand.</li>
+<li><strong>Streaming needs the context:</strong> a generator response runs <em>after</em> the view returns — wrap it with <code>stream_with_context()</code> if it touches <code>request</code>.</li>
+<li><strong>Datetime objects:</strong> Flask's JSON encoder handles datetimes (HTTP date format) but not arbitrary classes — convert models to dicts first or add a custom provider.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, jsonify, make_response, redirect, url_for, abort, send_file, Response, stream_with_context
+
+app = Flask(__name__)
+
+# ── The five common shapes ──
+@app.get("/text")
+def text():
+    return "&lt;h1&gt;Plain HTML string&lt;/h1&gt;"                  # 200 text/html
+
+@app.get("/json")
+def as_json():
+    return {"name": "Yatin", "role": "dev"}               # 200 application/json
+
+@app.post("/created")
+def created():
+    return {"id": 7}, 201                                  # status code
+
+@app.get("/with-headers")
+def with_headers():
+    return {"data": []}, 200, {"X-Total-Count": "0",
+                               "Cache-Control": "no-store"}
+
+@app.get("/old")
+def old():
+    return redirect(url_for("as_json"))                   # 302 → /json
+
+# ── make_response: when you need to tweak before sending ──
+@app.get("/custom")
+def custom():
+    resp = make_response({"ok": True}, 200)
+    resp.headers["X-Request-Id"] = "abc-123"
+    resp.set_cookie("seen", "1", httponly=True)
+    return resp
+
+# ── abort: bail out with an HTTP error ──
+FAKE_DB = {1: {"name": "Yatin"}}
+
+@app.get("/users/&lt;int:user_id&gt;")
+def get_user(user_id):
+    user = FAKE_DB.get(user_id)
+    if user is None:
+        abort(404, description="User not found")          # → error handler
+    return user
+
+# ── Files ──
+@app.get("/invoice")
+def invoice():
+    return send_file("files/invoice.pdf",
+                     as_attachment=True,                   # force download
+                     download_name="invoice-2026.pdf")
+
+# ── Streaming large responses (CSV export, logs, SSE) ──
+@app.get("/export")
+def export():
+    def generate():
+        yield "id,name\n"
+        for i in range(100_000):
+            yield f"{i},user{i}\n"                        # sent chunk by chunk
+    return Response(stream_with_context(generate()),
+                    mimetype="text/csv")</code></pre></div>
+</div>
+</section>
+
+<!-- ===================== 08 TEMPLATES ===================== -->
+<section class="topic" id="templates">
+<div class="wrap">
+<div class="topic-head"><span class="num">08</span><h2>Jinja2 Templates</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Jinja2</strong> is Flask's template engine (written by the same author) — it renders HTML on the server by combining template files with Python data. Templates live in a <code>templates/</code> folder next to your app, and <code>render_template("page.html", user=user)</code> loads, compiles, and fills them. Jinja's superpower is <strong>template inheritance</strong>: define a <code>base.html</code> skeleton once, and every page <em>extends</em> it, overriding only the blocks it needs. Jinja also <strong>auto-escapes</strong> all variables, which kills most XSS attacks by default.</p>
+</div></details>
+
+<details class="card" open><summary>Syntax essentials</summary><div class="card-body">
+<ul>
+<li><code>{{ variable }}</code> — output an expression (auto-escaped).</li>
+<li><code>{% if %} / {% for %} / {% endif %}</code> — statements and control flow.</li>
+<li><code>{# comment #}</code> — not rendered.</li>
+<li><strong>Filters:</strong> <code>{{ name|title }}</code>, <code>{{ items|length }}</code>, <code>{{ price|round(2) }}</code>, <code>{{ text|truncate(80) }}</code>, <code>{{ html|safe }}</code> (disables escaping — dangerous).</li>
+<li><strong>Inheritance:</strong> <code>{% extends "base.html" %}</code> + <code>{% block content %}…{% endblock %}</code>.</li>
+<li><strong>Reuse:</strong> <code>{% include "nav.html" %}</code> and <code>{% macro card(item) %}</code> (functions for HTML).</li>
+<li><strong>URL building:</strong> <code>{{ url_for('profile', username=user.name) }}</code> — never hardcode paths.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs Django templates:</strong> Django's engine is intentionally logic-poor (no arbitrary expressions); Jinja allows real Python-ish expressions, math, and method calls — more power, more rope.</li>
+<li><strong>vs React/Vue (client-side):</strong> Jinja renders on the <em>server</em> — great SEO, fast first paint, no build step; interactivity then comes from sprinkles of JS or htmx.</li>
+<li><strong>vs FastAPI:</strong> FastAPI can use Jinja too, but it's an add-on; in Flask, templates are a core, first-class workflow.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong><code>TemplateNotFound</code>:</strong> the folder must be named exactly <code>templates/</code> and sit next to the module you passed as <code>Flask(__name__)</code> (or configure <code>template_folder=</code>).</li>
+<li><strong><code>|safe</code> on user input = XSS:</strong> only mark content safe when <em>you</em> generated the HTML. Never on anything a user typed.</li>
+<li><strong>Undefined variables render as empty:</strong> a typo like <code>{{ usre.name }}</code> silently prints nothing (or errors on attribute access) — enable <code>app.jinja_env.undefined = StrictUndefined</code> in dev to make typos loud.</li>
+<li><strong>Logic creep:</strong> if a template needs complex branching/queries, move it into the view or a context processor — templates should present, not compute.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · app.py</span></div><pre><code>from flask import Flask, render_template
+
+app = Flask(__name__)
+
+@app.get("/profile/&lt;username&gt;")
+def profile(username):
+    user = {"name": username, "role": "admin", "score": 92}
+    posts = [
+        {"title": "Learning Flask", "likes": 14},
+        {"title": "Jinja is neat",  "likes": 31},
+    ]
+    return render_template("profile.html", user=user, posts=posts)
+
+# ── Custom filter available in ALL templates ──
+@app.template_filter("shout")
+def shout(text):
+    return str(text).upper() + "!"
+
+# ── Context processor: inject variables into every template ──
+@app.context_processor
+def inject_globals():
+    return {"site_name": "Yatin Notes", "year": 2026}</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">html · templates/base.html</span></div><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;title&gt;{% block title %}{{ site_name }}{% endblock %}&lt;/title&gt;
+  &lt;link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;nav&gt;
+    &lt;a href="{{ url_for('profile', username='yatin') }}"&gt;Profile&lt;/a&gt;
+  &lt;/nav&gt;
+
+  {% block content %}{% endblock %}      {# pages fill this in #}
+
+  &lt;footer&gt;© {{ year }} {{ site_name }}&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">html · templates/profile.html</span></div><pre><code>{% extends "base.html" %}
+
+{% block title %}{{ user.name }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+  &lt;h1&gt;{{ user.name|title }} &lt;small&gt;({{ user.role }})&lt;/small&gt;&lt;/h1&gt;
+
+  {% if user.score &gt; 90 %}
+    &lt;p&gt;{{ "top performer"|shout }}&lt;/p&gt;      {# custom filter #}
+  {% elif user.score &gt; 50 %}
+    &lt;p&gt;Doing well.&lt;/p&gt;
+  {% else %}
+    &lt;p&gt;Keep going!&lt;/p&gt;
+  {% endif %}
+
+  &lt;ul&gt;
+  {% for post in posts %}
+    &lt;li&gt;{{ loop.index }}. {{ post.title }} — {{ post.likes }} likes&lt;/li&gt;
+  {% else %}
+    &lt;li&gt;No posts yet.&lt;/li&gt;                 {# runs when the list is empty #}
+  {% endfor %}
+  &lt;/ul&gt;
+{% endblock %}</code></pre></div>
+
+<div class="callout"><span class="tag">Security freebie</span>
+Because Jinja auto-escapes, <code>{{ "&lt;script&gt;alert(1)&lt;/script&gt;" }}</code> renders as harmless text. You only lose that protection when you write <code>|safe</code> — so treat <code>|safe</code> like a loaded weapon.
+</div>
+</div>
+</section>
+
+<!-- ===================== 09 STATIC FILES ===================== -->
+<section class="topic" id="static">
+<div class="wrap">
+<div class="topic-head"><span class="num">09</span><h2>Static Files</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Static files</strong> are assets that don't change per request — CSS, JavaScript, images, fonts. Flask automatically serves anything inside a <code>static/</code> folder (next to your app module) at the URL prefix <code>/static/</code>. In templates you reference them with <code>url_for('static', filename='css/style.css')</code>, which builds the correct URL even if you later change the prefix or move behind a CDN.</p>
+</div></details>
+
+<details class="card" open><summary>Key details</summary><div class="card-body">
+<ul>
+<li><strong>Default layout:</strong> <code>static/style.css</code> → served at <code>/static/style.css</code>. Subfolders work: <code>static/img/logo.png</code>.</li>
+<li><strong>Custom folder / URL:</strong> <code>Flask(__name__, static_folder="assets", static_url_path="/assets")</code>.</li>
+<li><strong>Cache busting:</strong> add a version query — <code>url_for('static', filename='app.js', v='2')</code> — or hash filenames in your build step so browsers fetch new versions.</li>
+<li><strong>User-generated files:</strong> don't dump uploads into <code>static/</code>; serve them explicitly with <code>send_from_directory()</code> so you control access (topic 20).</li>
+<li><strong>Blueprints can carry their own static folders</strong> — handy for reusable components (topic 13).</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Hardcoding <code>/static/...</code></strong> works until you deploy under a URL prefix or CDN — always <code>url_for</code>.</li>
+<li><strong>Browser caching during dev:</strong> your CSS "isn't updating"? It's cached — hard refresh, or rely on debug mode's short cache headers.</li>
+<li><strong>Production performance:</strong> Flask <em>can</em> serve static files, but each one occupies a Python worker. In production, let <strong>nginx</strong> serve <code>/static/</code> directly, or use <strong>WhiteNoise</strong> on platforms without nginx.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">text · layout</span></div><pre><code>myapp/
+├── app.py
+├── static/
+│   ├── css/style.css
+│   ├── js/app.js
+│   └── img/logo.png
+└── templates/
+    └── index.html</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">html</span></div><pre><code>&lt;link rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"&gt;
+&lt;script src="{{ url_for('static', filename='js/app.js') }}" defer&gt;&lt;/script&gt;
+&lt;img src="{{ url_for('static', filename='img/logo.png') }}" alt="logo"&gt;</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">nginx · production</span></div><pre><code># Let nginx serve static files directly — Python never sees them
+location /static/ {
+    alias /srv/myapp/static/;
+    expires 30d;
+    add_header Cache-Control "public, immutable";
+}</code></pre></div>
+</div>
+</section>
+
+<!-- ===================== 10 ERRORS ===================== -->
+<section class="topic" id="errors">
+<div class="wrap">
+<div class="topic-head"><span class="num">10</span><h2>Status Codes &amp; Error Handling</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>Flask gives you three tools for errors: <strong>status codes</strong> in return tuples (<code>return body, 404</code>), <strong><code>abort(code)</code></strong> to raise an HTTP error from anywhere in the call stack (it raises a Werkzeug <code>HTTPException</code>), and <strong><code>@app.errorhandler()</code></strong> to define <em>what the client sees</em> when a given status code or exception type occurs. By default Flask renders plain HTML error pages — real apps override them with branded pages or, for APIs, consistent JSON error envelopes.</p>
+</div></details>
+
+<details class="card" open><summary>The toolkit</summary><div class="card-body">
+<ul>
+<li><code>return {"error": "..."}, 400</code> — inline error with a status.</li>
+<li><code>abort(404)</code> / <code>abort(403, description="No access")</code> — jump straight to the error handler; great inside helper functions.</li>
+<li><code>@app.errorhandler(404)</code> — customize a status code globally.</li>
+<li><code>@app.errorhandler(SomeException)</code> — map <em>your own exception classes</em> to responses, keeping business logic HTTP-free.</li>
+<li><code>@app.errorhandler(HTTPException)</code> — one handler to JSON-ify <em>every</em> HTTP error (perfect for APIs).</li>
+<li><strong>500 handling:</strong> unhandled exceptions become 500; in production the traceback is hidden and (with logging configured) written to logs.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI:</strong> FastAPI raises <code>HTTPException(status_code=…, detail=…)</code> and returns JSON by default; validation failures are automatic 422s. Flask returns HTML by default and has no automatic validation errors — you design the error contract.</li>
+<li><strong>vs Express:</strong> Express error middleware (<code>(err, req, res, next)</code>) is positional and easy to misorder; Flask's decorator registry is more declarative.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong><code>abort()</code> raises, it doesn't return:</strong> code after <code>abort(404)</code> never runs — and <code>return abort(404)</code> is redundant.</li>
+<li><strong>Broad <code>except Exception</code> swallows aborts:</strong> <code>HTTPException</code> is an Exception — re-raise it first or catch narrower types.</li>
+<li><strong>Handlers must return a status:</strong> forgetting <code>, 404</code> in the handler's return makes your "not found" page ship with 200 — bad for SEO and clients.</li>
+<li><strong>Leaking internals:</strong> never include stack traces, SQL, or config values in error responses. Log the details; return a generic message + an error id.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, abort, jsonify, render_template, request
+from werkzeug.exceptions import HTTPException
+
+app = Flask(__name__)
+
+# ── abort() from anywhere ──
+USERS = {1: "Yatin"}
+
+@app.get("/users/&lt;int:user_id&gt;")
+def get_user(user_id):
+    if user_id not in USERS:
+        abort(404, description=f"User {user_id} not found")
+    return {"id": user_id, "name": USERS[user_id]}
+
+# ── Custom HTML error pages (for websites) ──
+@app.errorhandler(404)
+def not_found(error):
+    return render_template("errors/404.html", msg=error.description), 404
+
+@app.errorhandler(500)
+def server_error(error):
+    return render_template("errors/500.html"), 500
+
+# ── JSON errors for EVERY HTTP status (for APIs) ──
+@app.errorhandler(HTTPException)
+def handle_http_error(e):
+    return jsonify({
+        "error":  e.name,            # "Not Found"
+        "detail": e.description,     # your abort() message
+        "status": e.code,            # 404
+    }), e.code
+
+# ── Map domain exceptions → HTTP ──
+class OutOfStock(Exception):
+    def __init__(self, product_id):
+        self.product_id = product_id
+
+@app.errorhandler(OutOfStock)
+def handle_out_of_stock(e):
+    return {"error": "out_of_stock", "product": e.product_id}, 409
+
+@app.post("/buy/&lt;int:pid&gt;")
+def buy(pid):
+    raise OutOfStock(pid)            # business code stays HTTP-free
+
+# ── Last-resort 500 with logging ──
+@app.errorhandler(Exception)
+def handle_unexpected(e):
+    if isinstance(e, HTTPException):     # let real HTTP errors pass through
+        raise e
+    app.logger.exception("Unhandled error on %s", request.path)
+    return {"error": "internal_error"}, 500</code></pre></div>
+
+<h3 class="sub">Status codes you'll actually use</h3>
+<div class="tbl"><table>
+<tr><th>Code</th><th>Meaning</th><th>When to use</th></tr>
+<tr><td><code>200</code></td><td>OK</td><td>Successful GET / PUT / PATCH</td></tr>
+<tr><td><code>201</code></td><td>Created</td><td>Successful POST that made a resource</td></tr>
+<tr><td><code>204</code></td><td>No Content</td><td>Successful DELETE (empty body)</td></tr>
+<tr><td><code>301 / 302 / 308</code></td><td>Redirects</td><td>Moved pages; Flask's trailing-slash redirect is 308</td></tr>
+<tr><td><code>400</code></td><td>Bad Request</td><td>Invalid input / failed validation</td></tr>
+<tr><td><code>401</code></td><td>Unauthorized</td><td>Not logged in / missing token</td></tr>
+<tr><td><code>403</code></td><td>Forbidden</td><td>Logged in but not allowed</td></tr>
+<tr><td><code>404</code></td><td>Not Found</td><td>Resource or route doesn't exist</td></tr>
+<tr><td><code>405</code></td><td>Method Not Allowed</td><td>Wrong verb for the route (Flask auto)</td></tr>
+<tr><td><code>409</code></td><td>Conflict</td><td>Duplicate / state conflict</td></tr>
+<tr><td><code>413</code></td><td>Payload Too Large</td><td>Upload over MAX_CONTENT_LENGTH</td></tr>
+<tr><td><code>429</code></td><td>Too Many Requests</td><td>Rate limit hit</td></tr>
+<tr><td><code>500</code></td><td>Server Error</td><td>Unhandled exception</td></tr>
+</table></div>
+</div>
+</section>
+
+<!-- ===================== 11 HEADERS & COOKIES ===================== -->
+<section class="topic" id="headers-cookies">
+<div class="wrap">
+<div class="topic-head"><span class="num">11</span><h2>Headers &amp; Cookies</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Headers</strong> are key-value metadata on every request and response (<code>Content-Type</code>, <code>Authorization</code>, <code>User-Agent</code>, custom <code>X-…</code> headers). <strong>Cookies</strong> are small pieces of state the server asks the browser to store and send back on every request to that domain — the foundation of sessions and login. In Flask you <em>read</em> both from <code>request.headers</code> / <code>request.cookies</code>, and <em>set</em> both on a response object built with <code>make_response()</code> (or on the tuple's header dict).</p>
+</div></details>
+
+<details class="card" open><summary>Cookie security flags</summary><div class="card-body">
+<ul>
+<li><code>httponly=True</code> — JavaScript can't read the cookie → protects against XSS token theft. Use for anything auth-related.</li>
+<li><code>secure=True</code> — only sent over HTTPS. Mandatory in production.</li>
+<li><code>samesite="Lax"</code> — not sent on most cross-site requests → strong CSRF mitigation. <code>"Strict"</code> is stricter; <code>"None"</code> requires <code>secure</code>.</li>
+<li><code>max_age=3600</code> — lifetime in seconds; omit for a session cookie (dies with the browser).</li>
+<li><code>domain=".example.com"</code> — share across subdomains; default is the exact host only.</li>
+<li><strong>Limits:</strong> ~4KB per cookie, sent on <em>every</em> request — keep them tiny.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Setting a cookie needs a response object:</strong> you can't <code>request.cookies["x"] = ...</code> — cookies are set via <code>resp.set_cookie()</code> on the way <em>out</em>.</li>
+<li><strong>Deleting = expiring:</strong> <code>resp.delete_cookie("name")</code> just sets it with an expiry in the past; path/domain must match the original.</li>
+<li><strong>Header names are case-insensitive:</strong> <code>request.headers.get("authorization")</code> and <code>"Authorization"</code> both work — Werkzeug handles it.</li>
+<li><strong>Cookies are not secret storage:</strong> a plain cookie is user-editable. For tamper-proof state, use Flask's signed <code>session</code> (topic 12); for secrets, keep them server-side.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, request, make_response
+
+app = Flask(__name__)
+
+# ── Reading headers ──
+@app.get("/whoami")
+def whoami():
+    return {
+        "user_agent": request.headers.get("User-Agent"),
+        "token":      request.headers.get("Authorization"),   # "Bearer xyz"
+        "language":   request.headers.get("Accept-Language"),
+        "custom":     request.headers.get("X-Client-Version", "unknown"),
+    }
+
+# ── Reading cookies ──
+@app.get("/prefs")
+def prefs():
+    theme = request.cookies.get("theme", "light")
+    return {"theme": theme}
+
+# ── Setting headers + cookies ──
+@app.post("/prefs")
+def set_prefs():
+    theme = request.get_json().get("theme", "light")
+
+    resp = make_response({"saved": True})
+    resp.set_cookie(
+        "theme", theme,
+        max_age=60 * 60 * 24 * 365,   # 1 year
+        httponly=False,               # UI cookie — JS may read it
+        secure=True,
+        samesite="Lax",
+    )
+    resp.headers["X-App-Version"] = "3.2.1"
+    return resp
+
+# ── Auth-style cookie (locked down) ──
+@app.post("/login")
+def login():
+    resp = make_response({"message": "logged in"})
+    resp.set_cookie("auth_token", "signed-token-here",
+                    httponly=True, secure=True, samesite="Lax",
+                    max_age=60 * 30)
+    return resp
+
+@app.post("/logout")
+def logout():
+    resp = make_response({"message": "bye"})
+    resp.delete_cookie("auth_token")
+    return resp</code></pre></div>
+</div>
+</section>
+
+<!-- ===================== 12 SESSIONS ===================== -->
+<section class="topic" id="sessions">
+<div class="wrap">
+<div class="topic-head"><span class="num">12</span><h2>Sessions</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>The <code>session</code> object lets you store per-user data <strong>across requests</strong> — the classic use is "who is logged in." Flask's default implementation is a <strong>client-side signed cookie</strong>: the whole session dict is serialized, cryptographically <strong>signed with your <code>SECRET_KEY</code></strong> (via <code>itsdangerous</code>), and stored in the browser. On each request Flask verifies the signature — if a user tampers with even one byte, the session is rejected and comes back empty. Crucially, the data is <strong>signed, not encrypted</strong>: users can <em>read</em> everything in their session cookie (it's just base64), they just can't <em>modify</em> it.</p>
+</div></details>
+
+<details class="card" open><summary>Key behaviors</summary><div class="card-body">
+<ul>
+<li><strong>Dict API:</strong> <code>session["user_id"] = 7</code>, <code>session.get("user_id")</code>, <code>session.pop("user_id", None)</code>, <code>session.clear()</code>.</li>
+<li><strong>Requires <code>SECRET_KEY</code>:</strong> no key → RuntimeError the moment you touch <code>session</code>.</li>
+<li><strong>Lifetime:</strong> by default a browser-session cookie. Set <code>session.permanent = True</code> to use <code>PERMANENT_SESSION_LIFETIME</code> (default 31 days).</li>
+<li><strong>Size limit:</strong> it's a cookie → ~4KB total. Store IDs and flags, never objects or lists of data.</li>
+<li><strong>Flash messages:</strong> <code>flash("Saved!")</code> + <code>get_flashed_messages()</code> ride on the session — one-shot notices between a redirect and the next page.</li>
+<li><strong>Server-side alternative:</strong> the <code>Flask-Session</code> extension stores the data in Redis/DB and puts only a random session ID in the cookie — revocable, unlimited size.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs Django:</strong> Django defaults to <em>server-side</em> sessions (DB-backed) with only an ID in the cookie. Flask defaults to client-side — zero infrastructure, but readable by the user and not revocable until expiry.</li>
+<li><strong>vs JWT auth:</strong> a Flask session cookie is conceptually similar to a JWT (signed client-held state) but browser-managed, HttpOnly-able by default, and simpler. JWTs shine for non-browser clients and cross-service auth (topic 16).</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Never store secrets in the session:</strong> it's readable! No passwords, no API keys, no sensitive PII — an attacker can base64-decode the cookie in seconds.</li>
+<li><strong>Rotating <code>SECRET_KEY</code> logs everyone out:</strong> old signatures stop verifying. Plan rotations.</li>
+<li><strong>Hardcoded dev keys leak:</strong> a leaked <code>SECRET_KEY</code> lets attackers <em>forge</em> sessions ("I am user_id 1"). Load it from the environment, make it long and random.</li>
+<li><strong>Mutating nested structures:</strong> <code>session["cart"].append(x)</code> may not persist — Flask can't detect in-place mutation; set <code>session.modified = True</code> or reassign the key.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, session, redirect, url_for, request, flash
+
+app = Flask(__name__)
+app.secret_key = "change-me-load-from-env"      # signs the session cookie
+# production: app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+
+# ── Login: put the user id in the session ──
+@app.post("/login")
+def login():
+    username = request.form["username"]
+    password = request.form["password"]
+
+    user = verify_credentials(username, password)   # your DB check
+    if not user:
+        flash("Invalid credentials")
+        return redirect(url_for("login_page"))
+
+    session.clear()                     # prevent session fixation
+    session["user_id"] = user.id
+    session["role"]    = user.role
+    session.permanent  = True           # survive browser restarts
+    return redirect(url_for("dashboard"))
+
+# ── Protect pages ──
+@app.get("/dashboard")
+def dashboard():
+    if "user_id" not in session:
+        return redirect(url_for("login_page"))
+    return f"Welcome back, user #{session['user_id']} ({session['role']})"
+
+# ── Logout ──
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login_page"))
+
+# ── Non-auth uses: preferences, wizards, carts (small!) ──
+@app.post("/theme/&lt;name&gt;")
+def set_theme(name):
+    session["theme"] = name
+    return {"theme": name}</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · server-side sessions (Redis)</span></div><pre><code># pip install flask-session redis
+from flask_session import Session
+import redis
+
+app.config.update(
+    SESSION_TYPE="redis",
+    SESSION_REDIS=redis.from_url("redis://localhost:6379"),
+    SESSION_PERMANENT=False,
+)
+Session(app)
+# Now the cookie holds only a random ID; the data lives in Redis.
+# → revocable logins, no 4KB limit, nothing readable client-side.</code></pre></div>
+
+<div class="callout warn"><span class="tag">Remember</span>
+Default Flask sessions are <strong>tamper-proof, not private</strong>. Signed ≠ encrypted. Anything you put in <code>session</code>, assume the user can read.
+</div>
+</div>
+</section>
+
+<!-- ===================== 13 BLUEPRINTS ===================== -->
+<section class="topic" id="blueprints">
+<div class="wrap">
+<div class="topic-head"><span class="num">13</span><h2>Blueprints</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>A <strong>Blueprint</strong> is a "mini application" — a bundle of routes, templates, static files, error handlers, and hooks that you define in its own module and then <strong>register</strong> onto the real app, optionally under a URL prefix. Blueprints are how Flask apps scale past one file: instead of a 2,000-line <code>app.py</code>, you get <code>auth/</code>, <code>blog/</code>, <code>api/</code> packages, each owning its slice of the site. They're also how the <strong>application factory</strong> pattern (topic 23) avoids circular imports: blueprints don't need the app object to define routes.</p>
+</div></details>
+
+<details class="card" open><summary>Key features</summary><div class="card-body">
+<ul>
+<li><strong>Prefixing:</strong> <code>Blueprint("blog", __name__, url_prefix="/blog")</code> — every route inside is mounted under <code>/blog</code>.</li>
+<li><strong>Namespaced endpoints:</strong> <code>url_for("blog.show_post", post_id=3)</code> — the blueprint name prefixes endpoint names, so two blueprints can both have an <code>index</code> view.</li>
+<li><strong>Own templates/static:</strong> <code>template_folder="templates"</code>, <code>static_folder="static"</code> per blueprint.</li>
+<li><strong>Scoped hooks &amp; errors:</strong> <code>@bp.before_request</code> and <code>@bp.errorhandler(404)</code> only apply inside that blueprint — e.g., force login for every admin route in one place.</li>
+<li><strong>Nesting (Flask 2.0+):</strong> <code>parent.register_blueprint(child)</code> — build <code>/api/v1/users</code> style trees.</li>
+<li><strong>Reuse &amp; versioning:</strong> register the same blueprint twice with different prefixes, or ship blueprints as installable packages.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI's APIRouter:</strong> nearly the same concept — prefix + tags + include. Blueprints additionally carry templates/static/error handlers because Flask serves whole websites, not just JSON.</li>
+<li><strong>vs Django apps:</strong> Django apps are heavier (models + admin + migrations per app). Blueprints are just organizational — no DB coupling.</li>
+<li><strong>vs Express Router:</strong> <code>express.Router()</code> mounted with <code>app.use("/blog", router)</code> — same idea, same benefits.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Forgetting to register:</strong> a defined-but-unregistered blueprint's routes silently don't exist. Registration lives in <code>create_app()</code>.</li>
+<li><strong><code>url_for</code> needs the namespace:</strong> inside blueprint <code>blog</code>, <code>url_for(".show_post")</code> (leading dot = same blueprint) or the full <code>"blog.show_post"</code> — plain <code>"show_post"</code> fails.</li>
+<li><strong>Registering after the first request:</strong> not allowed — wire everything before serving.</li>
+<li><strong>Template shadowing:</strong> app-level <code>templates/</code> wins over a blueprint's template of the same name — namespace blueprint templates in a subfolder (<code>templates/blog/…</code>).</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · blog/routes.py</span></div><pre><code>from flask import Blueprint, render_template, abort
+
+# name, import location, options
+bp = Blueprint("blog", __name__, url_prefix="/blog",
+               template_folder="templates")
+
+POSTS = {1: {"title": "Hello Flask", "body": "..."}}
+
+@bp.get("/")                       # → GET /blog/
+def index():
+    return render_template("blog/index.html", posts=POSTS)
+
+@bp.get("/&lt;int:post_id&gt;")          # → GET /blog/&lt;id&gt;
+def show_post(post_id):
+    post = POSTS.get(post_id) or abort(404)
+    return render_template("blog/post.html", post=post)
+
+# Hook scoped to THIS blueprint only
+@bp.before_request
+def count_blog_hits():
+    ...   # runs before every /blog/* request
+
+# Error page scoped to THIS blueprint only
+@bp.errorhandler(404)
+def blog_404(e):
+    return render_template("blog/404.html"), 404</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · api/routes.py + main.py</span></div><pre><code># api/routes.py — a versioned JSON API as a blueprint
+from flask import Blueprint
+
+api = Blueprint("api", __name__, url_prefix="/api/v1")
+
+@api.get("/users")
+def list_users():
+    return {"users": []}
+
+@api.get("/users/&lt;int:uid&gt;")
+def get_user(uid):
+    return {"id": uid}
+
+
+# main.py — wire everything together
+from flask import Flask
+from blog.routes import bp as blog_bp
+from api.routes import api as api_bp
+
+app = Flask(__name__)
+app.register_blueprint(blog_bp)          # /blog/...
+app.register_blueprint(api_bp)           # /api/v1/...
+
+# Same blueprint, second mount point (e.g., legacy path)
+# app.register_blueprint(api_bp, url_prefix="/api/latest", name="api_latest")
+
+# Nested blueprints (Flask 2.0+)
+# parent = Blueprint("admin", __name__, url_prefix="/admin")
+# parent.register_blueprint(reports_bp)   # → /admin/reports/...
+# app.register_blueprint(parent)</code></pre></div>
+</div>
+</section>
+
+<!-- ===================== 14 CONTEXTS ===================== -->
+<section class="topic" id="context">
+<div class="wrap">
+<div class="topic-head"><span class="num">14</span><h2>App &amp; Request Context (g, current_app)</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>Flask's "globals" — <code>request</code>, <code>session</code>, <code>g</code>, <code>current_app</code> — are <strong>context locals</strong>: proxies that resolve to different real objects depending on which context is active. Two context types exist. The <strong>application context</strong> is pushed whenever Flask is "working on behalf of an app" and powers <code>current_app</code> and <code>g</code>. The <strong>request context</strong> is pushed for each HTTP request and powers <code>request</code> and <code>session</code> (pushing a request context automatically pushes an app context too). This machinery is what lets you import <code>request</code> at module level yet safely handle many simultaneous requests — each execution context sees only its own objects.</p>
+</div></details>
+
+<details class="card" open><summary>The four proxies</summary><div class="card-body">
+<ul>
+<li><code>current_app</code> — the running <code>Flask</code> instance. Use it inside blueprints/extensions instead of importing the app object (which causes circular imports with the factory pattern).</li>
+<li><code>g</code> — a per-request scratchpad ("globals"). Stash anything expensive you compute once per request: a DB connection, the authenticated user, a request id. Wiped after every request.</li>
+<li><code>request</code> — the incoming request (topic 06).</li>
+<li><code>session</code> — the signed per-user store (topic 12).</li>
+</ul>
+</div></details>
+
+<details class="card" open><summary>When you push contexts manually</summary><div class="card-body">
+<ul>
+<li><strong>Scripts &amp; jobs:</strong> <code>with app.app_context():</code> before using <code>current_app</code>, extensions, or the DB outside a request (seeding data, cron scripts).</li>
+<li><strong>Tests:</strong> <code>with app.test_request_context("/path?x=1"):</code> to fake a request so <code>request</code>/<code>url_for</code> work.</li>
+<li><strong>Cleanup hooks:</strong> <code>@app.teardown_appcontext</code> runs when the app context pops — the canonical place to close per-request DB connections stored on <code>g</code>.</li>
+<li><strong>CLI commands:</strong> <code>@app.cli.command()</code> functions run inside an app context automatically.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong><code>g</code> is per-request, not per-user:</strong> it does NOT persist between requests — that's <code>session</code>'s job. Confusing the two is the classic mistake.</li>
+<li><strong>Background threads lose the context:</strong> a thread spawned inside a view does not inherit it. Pass plain values in, or capture the app and open a fresh <code>app.app_context()</code> inside the thread.</li>
+<li><strong>"Working outside of application context":</strong> using <code>current_app</code> at import time. Move the code into a function, a hook, or wrap in <code>app_context()</code>.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, g, current_app, request
+import sqlite3, time, uuid
+
+app = Flask(__name__)
+app.config["DATABASE"] = "app.db"
+
+# ── g: compute once per request, reuse everywhere ──
+def get_db():
+    if "db" not in g:                                # first call this request?
+        g.db = sqlite3.connect(current_app.config["DATABASE"])
+    return g.db                                      # later calls reuse it
+
+@app.teardown_appcontext
+def close_db(exc):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()                                   # always runs, even on errors
+
+@app.before_request
+def stamp_request():
+    g.request_id = uuid.uuid4().hex[:8]
+    g.start_time = time.perf_counter()
+
+@app.get("/report")
+def report():
+    rows = get_db().execute("SELECT count(*) FROM users").fetchone()
+    return {"request_id": g.request_id, "users": rows[0]}
+
+# ── current_app inside a blueprint (no circular import) ──
+from flask import Blueprint
+bp = Blueprint("tools", __name__)
+
+@bp.get("/config-peek")
+def config_peek():
+    return {"debug": current_app.debug,
+            "db": current_app.config["DATABASE"]}
+
+# ── Using the app OUTSIDE a request (script / shell / cron) ──
+def seed():
+    with app.app_context():          # manually push the app context
+        db = get_db()
+        db.execute("INSERT INTO users(name) VALUES ('admin')")
+        db.commit()
+
+if __name__ == "__main__":
+    seed()</code></pre></div>
+
+<h3 class="sub">g vs session vs current_app</h3>
+<div class="tbl"><table>
+<tr><th>Object</th><th>Lifetime</th><th>Lives where</th><th>Typical use</th></tr>
+<tr><td><code>g</code></td><td>One request</td><td>Server memory</td><td>DB handle, current user object, request id</td></tr>
+<tr><td><code>session</code></td><td>Many requests (per user)</td><td>Signed cookie (client)</td><td>user_id, role, flash messages</td></tr>
+<tr><td><code>current_app</code></td><td>App context</td><td>Server</td><td>Config, logger, extensions</td></tr>
+<tr><td><code>request</code></td><td>One request</td><td>Server</td><td>Incoming data</td></tr>
+</table></div>
+</div>
+</section>
+
+<!-- ===================== 15 MIDDLEWARE & HOOKS ===================== -->
+<section class="topic" id="middleware">
+<div class="wrap">
+<div class="topic-head"><span class="num">15</span><h2>Middleware &amp; Request Hooks</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>Cross-cutting code — logging, timing, auth checks, security headers — runs the same way for <em>every</em> request. Flask offers two levels. <strong>Request hooks</strong> are decorators inside Flask: <code>@app.before_request</code> (runs before the view; returning a response here <em>short-circuits</em> the view), <code>@app.after_request</code> (receives and can modify the outgoing response), and <code>@app.teardown_request</code> / <code>@app.teardown_appcontext</code> (cleanup that runs even after exceptions). <strong>WSGI middleware</strong> wraps the whole app from the outside (<code>app.wsgi_app = Middleware(app.wsgi_app)</code>) — framework-agnostic, and where things like <code>ProxyFix</code> live.</p>
+</div></details>
+
+<details class="card" open><summary>The hook lifecycle</summary><div class="card-body">
+<ul>
+<li><code>before_request</code> — auth gates, opening resources, request logging. Return a response → view is skipped (perfect for "401 if no token").</li>
+<li><em>view function runs</em></li>
+<li><code>after_request(response)</code> — must take and <strong>return</strong> the response; add headers, set cookies, record timing. Skipped if an unhandled exception occurred.</li>
+<li><code>teardown_request(exc)</code> / <code>teardown_appcontext(exc)</code> — always run (exception or not); close DB connections, release locks. Cannot change the response.</li>
+<li>Multiple hooks of a type run in registration order; blueprint-level hooks (<code>@bp.before_request</code>) scope to that blueprint.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI:</strong> FastAPI's <code>@app.middleware("http")</code> wraps the call in one async function, and its <code>Depends()</code> system covers most per-route needs. Flask splits the phases into separate decorators and uses plain decorators for per-route logic.</li>
+<li><strong>vs Express:</strong> Express middleware is a pipeline of <code>(req, res, next)</code> functions where order is everything. Flask's named phases are harder to misorder.</li>
+<li><strong>vs Django:</strong> Django middleware are classes in a settings list — closest to WSGI-style wrapping.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Forgetting to return the response in <code>after_request</code>:</strong> instant <code>TypeError</code> — the hook must return it.</li>
+<li><strong>Doing heavy work in hooks:</strong> they run on <em>every</em> request, including static files served by Flask in dev — keep them cheap.</li>
+<li><strong>ProxyFix misconfigured:</strong> trusting <code>X-Forwarded-For</code> when not actually behind a proxy lets clients spoof their IP; set the <code>x_for/x_proto</code> counts to match your real proxy chain.</li>
+<li><strong>State between hooks:</strong> share via <code>g</code>, not module globals (topic 14).</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>from flask import Flask, request, g, abort
+import time, logging
+
+app = Flask(__name__)
+logging.basicConfig(level=logging.INFO)
+
+# ── before_request: timing + a simple auth gate ──
+PUBLIC_ENDPOINTS = {"health", "login", "static"}
+
+@app.before_request
+def start_timer():
+    g.start = time.perf_counter()
+
+@app.before_request
+def require_token():
+    if request.endpoint in PUBLIC_ENDPOINTS or request.endpoint is None:
+        return                                   # allowed through
+    token = request.headers.get("Authorization", "")
+    if not token.startswith("Bearer "):
+        abort(401, description="Missing bearer token")
+        # returning/raising here SKIPS the view entirely
+
+# ── after_request: security headers + timing header + access log ──
+@app.after_request
+def finalize(response):
+    elapsed = (time.perf_counter() - g.get("start", time.perf_counter())) * 1000
+    response.headers["X-Response-Time"] = f"{elapsed:.1f}ms"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    app.logger.info("%s %s → %s (%.1fms)",
+                    request.method, request.path, response.status_code, elapsed)
+    return response                              # MUST return it
+
+# ── teardown: guaranteed cleanup ──
+@app.teardown_appcontext
+def cleanup(exc):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · WSGI middleware</span></div><pre><code># ── ProxyFix: REQUIRED when running behind nginx / a load balancer ──
+# Makes request.remote_addr and url scheme reflect the real client,
+# by trusting X-Forwarded-* headers from exactly N proxies.
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+# ── Writing your own WSGI middleware (framework-agnostic) ──
+class SimpleWSGILogger:
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+    def __call__(self, environ, start_response):
+        print("WSGI sees:", environ["REQUEST_METHOD"], environ["PATH_INFO"])
+        return self.wsgi_app(environ, start_response)
+
+app.wsgi_app = SimpleWSGILogger(app.wsgi_app)</code></pre></div>
+</div>
+</section>
+
+<!-- ===================== 16 AUTH ===================== -->
+<section class="topic" id="auth">
+<div class="wrap">
+<div class="topic-head"><span class="num">16</span><h2>Authentication (Flask-Login + JWT)</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Authentication</strong> is proving who the user is; <strong>authorization</strong> is what they may do. Flask has no built-in auth — you compose it. Two dominant patterns: <strong>session-based</strong> auth with the <code>Flask-Login</code> extension (browser apps: login form → signed session cookie → <code>@login_required</code> pages), and <strong>token-based</strong> auth with <code>flask-jwt-extended</code> (APIs and SPAs: login → JWT → <code>Authorization: Bearer …</code> on every call). Password storage in both cases uses <code>werkzeug.security</code>'s <code>generate_password_hash()</code> / <code>check_password_hash()</code> — salted, slow, one-way hashes.</p>
+</div></details>
+
+<details class="card" open><summary>Flask-Login essentials</summary><div class="card-body">
+<ul>
+<li><code>LoginManager(app)</code> + <code>login_manager.user_loader</code> — a callback that loads a user by ID from the session on each request.</li>
+<li><code>UserMixin</code> on your model — adds <code>is_authenticated</code>, <code>get_id()</code>, etc.</li>
+<li><code>login_user(user, remember=True)</code> / <code>logout_user()</code> — start/end the session (remember = long-lived cookie).</li>
+<li><code>@login_required</code> — protect any view; anonymous users get redirected to <code>login_manager.login_view</code>.</li>
+<li><code>current_user</code> — proxy to the logged-in user (or an anonymous stand-in) anywhere, including templates.</li>
+</ul>
+</div></details>
+
+<details class="card" open><summary>JWT flow (APIs)</summary><div class="card-body">
+<ul>
+<li><strong>Login:</strong> client POSTs credentials → server verifies hash → returns <code>create_access_token(identity=user.id)</code> (and usually a refresh token).</li>
+<li><strong>Request:</strong> client sends <code>Authorization: Bearer &lt;token&gt;</code>; <code>@jwt_required()</code> verifies the signature + expiry; <code>get_jwt_identity()</code> yields the user id.</li>
+<li><strong>Structure:</strong> a JWT is <code>header.payload.signature</code> — base64 pieces signed with your secret. Readable by anyone; forgeable by no one (without the key).</li>
+<li><strong>Refresh:</strong> short access tokens (15–30 min) + a longer refresh token to mint new ones.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Security gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Never store plain passwords</strong> — and never MD5/SHA1. Werkzeug's default (scrypt/pbkdf2 depending on version) or bcrypt/argon2 only.</li>
+<li><strong>JWT payloads are public:</strong> base64 ≠ encryption. No secrets inside.</li>
+<li><strong>JWTs can't be revoked</strong> before expiry without a server-side denylist (Redis) — one reason plain sessions are often <em>simpler and safer</em> for browser apps.</li>
+<li><strong>Where the SPA stores the token matters:</strong> <code>localStorage</code> is XSS-stealable; HttpOnly cookies are safer but reintroduce CSRF concerns (pair with SameSite).</li>
+<li><strong>Identical error messages:</strong> return "invalid credentials" for both wrong-user and wrong-password — don't leak which one failed.</li>
+<li><strong>Session fixation:</strong> call <code>session.clear()</code> (or rely on Flask-Login's fresh login) before establishing the new identity.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · session auth with Flask-Login</span></div><pre><code># pip install flask-login flask-sqlalchemy
+from flask import Flask, request, redirect, url_for, render_template, flash
+from flask_login import (LoginManager, UserMixin, login_user,
+                         logout_user, login_required, current_user)
+from werkzeug.security import generate_password_hash, check_password_hash
+
+app = Flask(__name__)
+app.secret_key = "load-from-env"
+
+login_manager = LoginManager(app)
+login_manager.login_view = "login"        # where @login_required redirects
+
+# ── User model (SQLAlchemy version in topic 17) ──
+class User(UserMixin):                     # UserMixin adds is_authenticated etc.
+    def __init__(self, id, email, pw_hash):
+        self.id, self.email, self.pw_hash = id, email, pw_hash
+
+USERS = {"1": User("1", "y@dev.com", generate_password_hash("secret123"))}
+
+@login_manager.user_loader
+def load_user(user_id):                    # called on EVERY request
+    return USERS.get(user_id)              # id comes from the session cookie
+
+# ── Routes ──
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        user = next((u for u in USERS.values()
+                     if u.email == request.form["email"]), None)
+        if user and check_password_hash(user.pw_hash, request.form["password"]):
+            login_user(user, remember=True)
+            return redirect(url_for("dashboard"))
+        flash("Invalid credentials")       # same message for both failures
+    return render_template("login.html")
+
+@app.get("/dashboard")
+@login_required                            # anonymous → redirect to /login
+def dashboard():
+    return f"Hello {current_user.email}!"
+
+@app.post("/logout")
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for("login"))</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · JWT auth for APIs</span></div><pre><code># pip install flask-jwt-extended
+from flask import Flask, request
+from flask_jwt_extended import (JWTManager, create_access_token,
+                                create_refresh_token, jwt_required,
+                                get_jwt_identity)
+from werkzeug.security import check_password_hash
+
+app = Flask(__name__)
+app.config["JWT_SECRET_KEY"] = "load-from-env"
+app.config["JWT_ACCESS_TOKEN_EXPIRES"] = 60 * 30        # 30 minutes
+jwt = JWTManager(app)
+
+@app.post("/api/login")
+def api_login():
+    data = request.get_json()
+    user = find_user_by_email(data.get("email"))         # your DB lookup
+    if not user or not check_password_hash(user.pw_hash, data.get("password", "")):
+        return {"error": "invalid credentials"}, 401
+    return {
+        "access_token":  create_access_token(identity=str(user.id)),
+        "refresh_token": create_refresh_token(identity=str(user.id)),
+    }
+
+@app.get("/api/me")
+@jwt_required()                            # verifies Authorization: Bearer &lt;jwt&gt;
+def me():
+    user_id = get_jwt_identity()
+    return {"user_id": user_id}
+
+@app.post("/api/refresh")
+@jwt_required(refresh=True)                # only refresh tokens allowed here
+def refresh():
+    return {"access_token": create_access_token(identity=get_jwt_identity())}
+
+# Client usage:
+#   POST /api/login {"email": ..., "password": ...}  → tokens
+#   GET  /api/me    Authorization: Bearer &lt;access_token&gt;</code></pre></div>
+
+<h3 class="sub">Sessions vs JWT — which one?</h3>
+<div class="tbl"><table>
+<tr><th></th><th>Session cookie (Flask-Login)</th><th>JWT (flask-jwt-extended)</th></tr>
+<tr><td>Best for</td><td>Server-rendered browser apps</td><td>APIs, SPAs, mobile, microservices</td></tr>
+<tr><td>Revocation</td><td>Instant (server-side / new key)</td><td>Hard — needs a denylist</td></tr>
+<tr><td>State</td><td>Cookie auto-sent by browser</td><td>Client attaches header manually</td></tr>
+<tr><td>Cross-domain</td><td>Awkward</td><td>Natural</td></tr>
+<tr><td>Complexity</td><td>Low</td><td>Medium (expiry, refresh, storage)</td></tr>
+</table></div>
+</div>
+</section>
+
+<!-- ===================== 17 DATABASE ===================== -->
+<section class="topic" id="database">
+<div class="wrap">
+<div class="topic-head"><span class="num">17</span><h2>Database (Flask-SQLAlchemy)</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>SQLAlchemy</strong> is Python's standard ORM, and <strong>Flask-SQLAlchemy</strong> is the extension that wires it into Flask: it manages the engine, gives you a request-scoped <code>db.session</code> (opened per request, removed on teardown), a declarative <code>db.Model</code> base, and helpers like <code>db.get_or_404()</code> and <code>db.paginate()</code>. You define tables as Python classes, and query them with either the modern 2.0 style (<code>db.session.execute(db.select(User))</code>) or the classic <code>User.query</code> API.</p>
+</div></details>
+
+<details class="card" open><summary>Core pieces</summary><div class="card-body">
+<ul>
+<li><strong>Config:</strong> <code>SQLALCHEMY_DATABASE_URI</code> — <code>"sqlite:///app.db"</code> in dev, <code>"postgresql+psycopg2://user:pass@host/db"</code> in prod.</li>
+<li><strong>Models:</strong> classes inheriting <code>db.Model</code>; columns via <code>db.Column(...)</code> or 2.0-style <code>Mapped[int] = mapped_column(...)</code>.</li>
+<li><strong>Relationships:</strong> <code>db.relationship("Post", back_populates="author")</code> + a <code>db.ForeignKey</code> column.</li>
+<li><strong>Session = unit of work:</strong> <code>db.session.add(obj)</code> stages, <code>db.session.commit()</code> writes, <code>db.session.rollback()</code> undoes.</li>
+<li><strong>Flask helpers:</strong> <code>db.get_or_404(User, id)</code>, <code>db.first_or_404(select)</code>, <code>db.paginate(select, page=…, per_page=…)</code>.</li>
+<li><strong>App factory friendly:</strong> create <code>db = SQLAlchemy()</code> once in <code>extensions.py</code>, bind later with <code>db.init_app(app)</code>.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs raw SQLAlchemy (as used with FastAPI):</strong> with FastAPI you hand-roll the engine, <code>SessionLocal</code>, and a <code>get_db()</code> dependency. Flask-SQLAlchemy does that plumbing for you and scopes the session to the request automatically.</li>
+<li><strong>vs Django ORM:</strong> Django's ORM is built-in and simpler for CRUD; SQLAlchemy is more powerful for complex queries and isn't tied to one framework.</li>
+<li><strong>vs SQLModel/Tortoise:</strong> those target FastAPI's typed/async world; Flask-SQLAlchemy is the sync WSGI workhorse.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Forgetting <code>db.session.commit()</code>:</strong> your changes vanish at request end. Add/delete only stages.</li>
+<li><strong>N+1 queries:</strong> looping users and touching <code>user.posts</code> fires one query per user — eager-load with <code>db.selectinload(User.posts)</code> in the select's <code>options()</code>.</li>
+<li><strong><code>create_all()</code> is not migrations:</strong> it creates missing tables but never alters existing ones — schema changes need Flask-Migrate (topic 18).</li>
+<li><strong>Committing after every loop iteration:</strong> slow — batch, then commit once.</li>
+<li><strong>App context in scripts:</strong> DB access outside a request needs <code>with app.app_context():</code>.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · models + setup</span></div><pre><code># pip install flask-sqlalchemy
+from flask import Flask, request, abort
+from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime, timezone
+
+app = Flask(__name__)
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///app.db"
+
+db = SQLAlchemy(app)     # (factory apps: db = SQLAlchemy() + db.init_app(app))
+
+class User(db.Model):
+    __tablename__ = "users"
+    id        = db.Column(db.Integer, primary_key=True)
+    name      = db.Column(db.String(100), nullable=False)
+    email     = db.Column(db.String(255), unique=True, index=True, nullable=False)
+    created_at = db.Column(db.DateTime,
+                           default=lambda: datetime.now(timezone.utc))
+    posts     = db.relationship("Post", back_populates="author",
+                                cascade="all, delete-orphan")
+
+class Post(db.Model):
+    __tablename__ = "posts"
+    id       = db.Column(db.Integer, primary_key=True)
+    title    = db.Column(db.String(200), nullable=False)
+    user_id  = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    author   = db.relationship("User", back_populates="posts")
+
+with app.app_context():
+    db.create_all()          # dev convenience; real schema changes → migrations</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · CRUD routes</span></div><pre><code># ── CREATE ──
+@app.post("/users")
+def create_user():
+    data = request.get_json()
+    if db.session.execute(
+        db.select(User).filter_by(email=data["email"])
+    ).scalar_one_or_none():
+        return {"error": "email already registered"}, 409
+
+    user = User(name=data["name"], email=data["email"])
+    db.session.add(user)
+    db.session.commit()
+    return {"id": user.id, "name": user.name}, 201
+
+# ── READ (list, paginated) ──
+@app.get("/users")
+def list_users():
+    page = db.paginate(db.select(User).order_by(User.id),
+                       page=request.args.get("page", 1, type=int),
+                       per_page=10, error_out=False)
+    return {
+        "items": [{"id": u.id, "name": u.name} for u in page.items],
+        "page": page.page, "pages": page.pages, "total": page.total,
+    }
+
+# ── READ (single, auto-404) ──
+@app.get("/users/&lt;int:user_id&gt;")
+def get_user(user_id):
+    user = db.get_or_404(User, user_id)
+    return {"id": user.id, "name": user.name, "email": user.email,
+            "posts": [p.title for p in user.posts]}
+
+# ── UPDATE (partial) ──
+@app.patch("/users/&lt;int:user_id&gt;")
+def update_user(user_id):
+    user = db.get_or_404(User, user_id)
+    data = request.get_json()
+    if "name" in data:  user.name  = data["name"]
+    if "email" in data: user.email = data["email"]
+    db.session.commit()
+    return {"id": user.id, "name": user.name}
+
+# ── DELETE ──
+@app.delete("/users/&lt;int:user_id&gt;")
+def delete_user(user_id):
+    user = db.get_or_404(User, user_id)
+    db.session.delete(user)
+    db.session.commit()
+    return "", 204
+
+# ── Query patterns cheat-sheet ──
+# db.session.execute(db.select(User)).scalars().all()            # all
+# db.session.execute(db.select(User).filter_by(name="Yatin")
+#                   ).scalar_one_or_none()                        # one or None
+# db.session.execute(db.select(User)
+#     .where(User.email.like("%@dev.com"))
+#     .order_by(User.created_at.desc()).limit(5)).scalars().all()
+# Legacy style (still everywhere): User.query.filter_by(...).first()</code></pre></div>
+</div>
+</section>
+
+<!-- ===================== 18 MIGRATIONS ===================== -->
+<section class="topic" id="migrations">
+<div class="wrap">
+<div class="topic-head"><span class="num">18</span><h2>Migrations (Flask-Migrate)</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Migrations</strong> are version control for your database schema. <code>db.create_all()</code> can only create missing tables — it will never add a column to an existing one. <strong>Flask-Migrate</strong> wraps <strong>Alembic</strong> (SQLAlchemy's migration engine) into three CLI commands: it diffs your models against the live database, generates a timestamped migration script (with <code>upgrade()</code>/<code>downgrade()</code> functions), and applies it. Every schema change becomes a reviewable, replayable file in git — so dev, staging, and prod databases all evolve identically.</p>
+</div></details>
+
+<details class="card" open><summary>The workflow</summary><div class="card-body">
+<ul>
+<li><code>flask db init</code> — once per project; creates the <code>migrations/</code> folder.</li>
+<li><code>flask db migrate -m "add users table"</code> — autogenerate a script from model changes. <strong>Always read it before applying.</strong></li>
+<li><code>flask db upgrade</code> — apply pending migrations (run this on deploy).</li>
+<li><code>flask db downgrade</code> — roll back one revision.</li>
+<li><code>flask db current</code> / <code>history</code> — where am I / what exists.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Autogenerate misses renames:</strong> renaming a column looks like drop+add (data loss!). Hand-edit the script to use <code>op.alter_column</code>.</li>
+<li><strong>SQLite limitations:</strong> SQLite can't ALTER much — Flask-Migrate needs <code>render_as_batch=True</code> (batch mode) for it; another reason to develop against Postgres if prod is Postgres.</li>
+<li><strong>Models must be imported:</strong> if a model file is never imported by the app, autogenerate can't see it and may generate DROPs.</li>
+<li><strong>Merge conflicts in heads:</strong> two branches creating migrations → <code>flask db merge heads</code> to reconcile.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python + bash</span></div><pre><code># pip install flask-migrate
+from flask_migrate import Migrate
+
+migrate = Migrate(app, db)        # factory apps: migrate.init_app(app, db)</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">bash · daily workflow</span></div><pre><code># One-time setup
+flask db init
+
+# 1) You edit models.py — e.g., add User.bio column
+# 2) Generate the migration
+flask db migrate -m "add bio to users"
+
+# 3) REVIEW migrations/versions/xxxx_add_bio_to_users.py
+#    def upgrade():
+#        op.add_column('users', sa.Column('bio', sa.String(500)))
+#    def downgrade():
+#        op.drop_column('users', 'bio')
+
+# 4) Apply it
+flask db upgrade
+
+# On the server, deploys just run:  flask db upgrade
+# Oops?  flask db downgrade</code></pre></div>
+
+<div class="callout"><span class="tag">Golden rule</span>
+Autogenerated migrations are a <strong>draft</strong>, not a truth. Review every script — especially anything containing <code>drop_</code> — before it ever touches production data.
+</div>
+</div>
+</section>
+
+<section class="topic" id="forms">
+<div class="wrap">
+<div class="topic-head"><span class="num">19</span><h2>Forms &amp; Validation (Flask-WTF)</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>For HTML form workflows, <strong>Flask-WTF</strong> (a wrapper around WTForms) turns forms into Python classes: each field declares its type and validators, the class knows how to render itself in Jinja, how to validate a POST, and how to display errors — and it gives you <strong>CSRF protection</strong> for free (a hidden signed token that must round-trip with every submit, powered by your <code>SECRET_KEY</code>). For JSON APIs, the same "schema" role is usually played by <strong>marshmallow</strong> or plain <strong>pydantic</strong> models validated by hand.</p>
+</div></details>
+
+<details class="card" open><summary>Key features</summary><div class="card-body">
+<ul>
+<li><strong>Fields:</strong> <code>StringField</code>, <code>PasswordField</code>, <code>IntegerField</code>, <code>BooleanField</code>, <code>SelectField</code>, <code>TextAreaField</code>, <code>FileField</code>, <code>SubmitField</code>…</li>
+<li><strong>Validators:</strong> <code>DataRequired()</code>, <code>Length(min, max)</code>, <code>Email()</code>, <code>NumberRange()</code>, <code>EqualTo("password")</code>, <code>Regexp()</code>, plus custom <code>validate_&lt;field&gt;</code> methods.</li>
+<li><strong>One-liner flow:</strong> <code>form.validate_on_submit()</code> — True only when the request is a POST <em>and</em> every validator passes <em>and</em> the CSRF token checks out.</li>
+<li><strong>CSRF:</strong> render <code>{{ form.hidden_tag() }}</code> inside the <code>&lt;form&gt;</code>; forged cross-site posts then fail with 400.</li>
+<li><strong>Errors:</strong> <code>form.email.errors</code> — per-field messages ready for the template.</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI/Pydantic:</strong> Pydantic validates JSON in the function signature and auto-returns 422s. Flask-WTF is aimed at HTML round-trips — re-rendering the page with inline errors, which Pydantic doesn't do.</li>
+<li><strong>vs Django forms:</strong> almost the same design (Django inspired WTForms); Django adds ModelForms bound to the ORM.</li>
+<li><strong>vs manual <code>request.form</code>:</strong> topic 05's hand-rolled validation works, but grows into spaghetti fast — forms centralize rules, messages, and rendering.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Missing <code>hidden_tag()</code>:</strong> every submit fails with "The CSRF token is missing." It must be inside the form.</li>
+<li><strong>CSRF needs <code>SECRET_KEY</code>:</strong> no key, no tokens.</li>
+<li><strong>APIs + CSRF:</strong> pure token-authenticated JSON APIs typically exempt CSRF (<code>CSRFProtect</code> exemptions) — CSRF protects <em>cookie-authenticated</em> endpoints.</li>
+<li><strong>Validation ≠ sanitization:</strong> WTForms checks shape; Jinja's autoescaping handles output safety. Both matter.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · forms.py + view</span></div><pre><code># pip install flask-wtf email-validator
+from flask import Flask, render_template, redirect, url_for, flash
+from flask_wtf import FlaskForm
+from wtforms import StringField, PasswordField, IntegerField, SubmitField
+from wtforms.validators import (DataRequired, Length, Email,
+                                EqualTo, NumberRange, ValidationError)
+
+app = Flask(__name__)
+app.secret_key = "load-from-env"          # powers CSRF tokens too
+
+class RegisterForm(FlaskForm):
+    name     = StringField("Name",
+                 validators=[DataRequired(), Length(min=2, max=50)])
+    email    = StringField("Email",
+                 validators=[DataRequired(), Email()])
+    age      = IntegerField("Age",
+                 validators=[NumberRange(min=13, max=120)])
+    password = PasswordField("Password",
+                 validators=[DataRequired(), Length(min=8)])
+    confirm  = PasswordField("Confirm",
+                 validators=[EqualTo("password", message="Passwords must match")])
+    submit   = SubmitField("Create account")
+
+    def validate_email(self, field):      # custom rule: auto-runs for `email`
+        if email_taken(field.data):        # your DB check
+            raise ValidationError("That email is already registered.")
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    form = RegisterForm()
+    if form.validate_on_submit():          # POST + all validators + CSRF ok
+        create_user(form.name.data, form.email.data, form.password.data)
+        flash("Welcome aboard!")
+        return redirect(url_for("login"))
+    return render_template("register.html", form=form)   # GET or errors</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">html · templates/register.html</span></div><pre><code>&lt;form method="post" novalidate&gt;
+  {{ form.hidden_tag() }}                 {# ← the CSRF token. NEVER omit. #}
+
+  {{ form.name.label }} {{ form.name(size=30) }}
+  {% for err in form.name.errors %}&lt;small class="err"&gt;{{ err }}&lt;/small&gt;{% endfor %}
+
+  {{ form.email.label }} {{ form.email() }}
+  {% for err in form.email.errors %}&lt;small class="err"&gt;{{ err }}&lt;/small&gt;{% endfor %}
+
+  {{ form.password.label }} {{ form.password() }}
+  {{ form.confirm.label }} {{ form.confirm() }}
+
+  {{ form.submit() }}
+&lt;/form&gt;</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · JSON validation with marshmallow (API style)</span></div><pre><code># pip install marshmallow
+from marshmallow import Schema, fields, validate, ValidationError
+
+class UserSchema(Schema):
+    name  = fields.Str(required=True, validate=validate.Length(min=2, max=50))
+    email = fields.Email(required=True)
+    age   = fields.Int(load_default=None,
+                       validate=validate.Range(min=0, max=150))
+
+user_schema = UserSchema()
+
+@app.post("/api/users")
+def api_create_user():
+    try:
+        data = user_schema.load(request.get_json() or {})   # validate + coerce
+    except ValidationError as err:
+        return {"errors": err.messages}, 400   # {"email": ["Not a valid email."]}
+    return {"created": data}, 201</code></pre></div>
+</div>
+</section>
+
+<section class="topic" id="uploads">
+<div class="wrap">
+<div class="topic-head"><span class="num">20</span><h2>File Uploads</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>File uploads arrive as <strong><code>multipart/form-data</code></strong> requests — the encoding HTML file inputs use (the form MUST declare <code>enctype="multipart/form-data"</code> or the file never leaves the browser). Flask exposes them in <code>request.files</code>, a dict of <code>FileStorage</code> objects with <code>.filename</code>, <code>.content_type</code>, a stream, and a <code>.save(path)</code> method. The two iron rules: <strong>never trust the client's filename</strong> (sanitize with <code>secure_filename()</code> or replace with a UUID) and <strong>cap the size</strong> with <code>MAX_CONTENT_LENGTH</code> (oversize requests get an automatic 413).</p>
+</div></details>
+
+<details class="card" open><summary>The safe pipeline</summary><div class="card-body">
+<ul>
+<li><strong>Limit size:</strong> <code>app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024</code> → 413 beyond 16 MB.</li>
+<li><strong>Check presence:</strong> <code>"file" in request.files</code> and <code>file.filename != ""</code> (empty submit sends a blank part).</li>
+<li><strong>Allow-list extensions:</strong> check the suffix against a set — and remember extensions can lie; for images, verify content (e.g., open with Pillow).</li>
+<li><strong>Sanitize the name:</strong> <code>secure_filename("../../etc/passwd")</code> → <code>"etc_passwd"</code> — kills path traversal. Even better: store as <code>uuid4().hex + ext</code>.</li>
+<li><strong>Store outside <code>static/</code></strong> and serve via <code>send_from_directory()</code> so you control access; in real deployments, push to S3/GCS instead of local disk.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Missing <code>enctype</code>:</strong> <code>request.files</code> is empty and the filename lands in <code>request.form</code> — the #1 upload bug.</li>
+<li><strong>Trusting <code>content_type</code>:</strong> it's client-supplied. Sniff real bytes for anything security-relevant.</li>
+<li><strong>Same-name collisions:</strong> two users upload <code>photo.jpg</code> — the second overwrites the first unless you uniquify names.</li>
+<li><strong>Serving user files from Flask at scale:</strong> works, but each download ties up a worker — offload to nginx (<code>X-Accel-Redirect</code>) or object-storage URLs.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code>import uuid
+from pathlib import Path
+from flask import Flask, request, abort, send_from_directory
+from werkzeug.utils import secure_filename
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024      # 16 MB → else 413
+
+UPLOAD_DIR = Path("uploads")
+UPLOAD_DIR.mkdir(exist_ok=True)
+ALLOWED = {".png", ".jpg", ".jpeg", ".gif", ".pdf"}
+
+def allowed(filename: str) -&gt; bool:
+    return Path(filename).suffix.lower() in ALLOWED
+
+# ── Single file ──
+@app.post("/upload")
+def upload():
+    if "file" not in request.files:
+        return {"error": "no file part (did you set enctype?)"}, 400
+    file = request.files["file"]
+    if file.filename == "":
+        return {"error": "no file selected"}, 400
+    if not allowed(file.filename):
+        return {"error": "file type not allowed"}, 400
+
+    ext    = Path(secure_filename(file.filename)).suffix.lower()
+    stored = f"{uuid.uuid4().hex}{ext}"       # unguessable, collision-proof
+    file.save(UPLOAD_DIR / stored)
+
+    return {"stored_as": stored,
+            "original": file.filename,
+            "content_type": file.content_type}, 201
+
+# ── Multiple files:  &lt;input type="file" name="files" multiple&gt; ──
+@app.post("/upload-many")
+def upload_many():
+    saved = []
+    for file in request.files.getlist("files"):
+        if file and allowed(file.filename):
+            stored = f"{uuid.uuid4().hex}{Path(file.filename).suffix.lower()}"
+            file.save(UPLOAD_DIR / stored)
+            saved.append(stored)
+    return {"saved": saved}, 201
+
+# ── Serving uploads back (path-traversal safe) ──
+@app.get("/files/&lt;name&gt;")
+def get_file(name):
+    return send_from_directory(UPLOAD_DIR, name)   # 404s outside the dir
+
+# ── Friendly 413 ──
+@app.errorhandler(413)
+def too_big(e):
+    return {"error": "file too large (max 16 MB)"}, 413</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">html</span></div><pre><code>&lt;form method="post" action="/upload" enctype="multipart/form-data"&gt;
+  &lt;input type="file" name="file"&gt;
+  &lt;button&gt;Upload&lt;/button&gt;
+&lt;/form&gt;</code></pre></div>
+</div>
+</section>
+
+<section class="topic" id="rest-cors">
+<div class="wrap">
+<div class="topic-head"><span class="num">21</span><h2>REST APIs &amp; CORS</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>A <strong>REST API</strong> in Flask is just routes that speak JSON with proper verbs and status codes — a blueprint under <code>/api/v1</code>, dict returns, JSON error handlers, and validation. For grouping the verbs of one resource, Flask ships <strong><code>MethodView</code></strong>: a class whose <code>get/post/put/delete</code> methods become the handlers. <strong>CORS</strong> (Cross-Origin Resource Sharing) is the browser rule that blocks JavaScript on <code>app.example.com</code> from calling <code>api.example.com</code> unless the API sends explicit <code>Access-Control-Allow-*</code> headers — in Flask you enable that with the <code>flask-cors</code> extension (it also answers the preflight <code>OPTIONS</code> requests browsers send before "non-simple" calls like JSON POSTs).</p>
+</div></details>
+
+<details class="card" open><summary>REST design checklist</summary><div class="card-body">
+<ul>
+<li><strong>Nouns in URLs, verbs in methods:</strong> <code>GET /api/v1/users</code>, <code>POST /api/v1/users</code>, <code>GET/PATCH/DELETE /api/v1/users/&lt;id&gt;</code>.</li>
+<li><strong>Version from day one:</strong> a <code>/api/v1</code> blueprint makes v2 painless.</li>
+<li><strong>Consistent envelopes:</strong> one error shape everywhere — <code>{"error": {...}}</code> via an <code>HTTPException</code> handler (topic 10).</li>
+<li><strong>Right codes:</strong> 201 on create, 204 on delete, 400/422 on bad input, 401/403 on auth, 409 on conflicts.</li>
+<li><strong>Pagination, filtering, sorting</strong> via query params: <code>?page=2&amp;per_page=20&amp;sort=-created_at</code>.</li>
+<li><strong>Ecosystem:</strong> <code>Flask-RESTful</code> (classic Resource classes), <code>flask-smorest</code>/<code>APIFlask</code> (marshmallow + auto OpenAPI docs — the closest to FastAPI's DX).</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>CORS gotchas</summary><div class="card-body">
+<ul>
+<li><strong>CORS is a browser thing:</strong> curl/Postman ignore it — "works in Postman, fails in React" = CORS.</li>
+<li><strong><code>origins="*"</code> + credentials is forbidden:</strong> to send cookies cross-origin you must list explicit origins AND set <code>supports_credentials=True</code> AND the frontend must use <code>credentials: "include"</code>.</li>
+<li><strong>Preflight failures look weird:</strong> the browser sends <code>OPTIONS</code> first; if your auth middleware 401s OPTIONS requests, every call dies before it starts — flask-cors handles OPTIONS for you, don't block it.</li>
+<li><strong>Don't reflect arbitrary origins</strong> in production — that's equivalent to <code>*</code> with extra steps.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · class-based resources + CORS</span></div><pre><code># pip install flask-cors
+from flask import Flask, Blueprint, request, jsonify
+from flask.views import MethodView
+from flask_cors import CORS
+from werkzeug.exceptions import HTTPException
+
+app = Flask(__name__)
+
+# ── CORS: allow the frontend origin(s) on /api/* ──
+CORS(app,
+     resources={r"/api/*": {"origins": ["http://localhost:3000",
+                                        "https://myapp.com"]}},
+     supports_credentials=True)
+
+api = Blueprint("api", __name__, url_prefix="/api/v1")
+
+USERS = {1: {"id": 1, "name": "Yatin", "email": "y@dev.com"}}
+NEXT_ID = 2
+
+# ── MethodView: one class per resource ──
+class UserListAPI(MethodView):
+    def get(self):
+        return jsonify(list(USERS.values()))
+
+    def post(self):
+        global NEXT_ID
+        data = request.get_json(silent=True) or {}
+        if not data.get("name") or not data.get("email"):
+            return {"error": "name and email required"}, 400
+        user = {"id": NEXT_ID, **data}
+        USERS[NEXT_ID] = user
+        NEXT_ID += 1
+        return user, 201
+
+class UserAPI(MethodView):
+    def get(self, user_id):
+        user = USERS.get(user_id)
+        return (user, 200) if user else ({"error": "not found"}, 404)
+
+    def patch(self, user_id):
+        user = USERS.get(user_id)
+        if not user:
+            return {"error": "not found"}, 404
+        user.update(request.get_json(silent=True) or {})
+        return user
+
+    def delete(self, user_id):
+        USERS.pop(user_id, None)
+        return "", 204
+
+api.add_url_rule("/users",
+                 view_func=UserListAPI.as_view("user_list"))
+api.add_url_rule("/users/&lt;int:user_id&gt;",
+                 view_func=UserAPI.as_view("user_detail"))
+
+# ── One JSON error shape for the whole API ──
+@app.errorhandler(HTTPException)
+def api_error(e):
+    return {"error": {"status": e.code, "message": e.description or e.name}}, e.code
+
+app.register_blueprint(api)</code></pre></div>
+
+<h3 class="sub">What CORS actually sends</h3>
+<div class="codebox"><div class="codebar"><span class="lang">http</span></div><pre><code># Browser preflight (automatic, before your JSON POST):
+OPTIONS /api/v1/users
+Origin: http://localhost:3000
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: content-type
+
+# flask-cors replies:
+Access-Control-Allow-Origin: http://localhost:3000
+Access-Control-Allow-Methods: GET, POST, PATCH, DELETE
+Access-Control-Allow-Headers: content-type
+Access-Control-Allow-Credentials: true
+
+# Only THEN does the browser send the real POST.</code></pre></div>
+</div>
+</section>
+
+<section class="topic" id="async">
+<div class="wrap">
+<div class="topic-head"><span class="num">22</span><h2>Async in Flask</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>Since <strong>Flask 2.0</strong> you can write <code>async def</code> views (install <code>flask[async]</code>). But there's a crucial truth: Flask remains a <strong>WSGI</strong> framework. When an async view runs, Flask spins up an event loop <em>for that one request</em> inside its worker thread, awaits your coroutine, and returns. You get to <em>use</em> <code>await</code> (handy for calling async libraries like <code>httpx</code> concurrently <em>within</em> one request), but you do <strong>not</strong> get ASGI-style concurrency — a worker still handles one request at a time. Async Flask ≠ async FastAPI.</p>
+</div></details>
+
+<details class="card" open><summary>What async views are (and aren't) good for</summary><div class="card-body">
+<ul>
+<li><strong>Good:</strong> fanning out several external HTTP calls in parallel inside one request (<code>asyncio.gather</code>), reusing async-only SDKs.</li>
+<li><strong>Not good:</strong> serving more concurrent users. Throughput still comes from <strong>more workers/threads</strong> (gunicorn), not from <code>async def</code>.</li>
+<li><strong>Real async needs ASGI:</strong> if the app is fundamentally about long-lived connections (WebSockets, SSE, thousands of slow clients) use <strong>Quart</strong> (Flask's official ASGI twin — nearly the same API, migration is mostly <code>flask</code>→<code>quart</code> imports + <code>await</code>) or FastAPI.</li>
+<li><strong>Slow background work</strong> (emails, reports, video processing) belongs in <strong>Celery</strong> (topic 27), regardless of sync/async.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Expecting Node-like scaling:</strong> the loop lives and dies with each request — no shared event loop, no free concurrency.</li>
+<li><strong>Missing extra:</strong> plain <code>pip install flask</code> → async views raise; you need <code>pip install "flask[async]"</code> (installs asgiref).</li>
+<li><strong>Async extensions are rare:</strong> Flask-SQLAlchemy etc. are sync — mixing async views with sync DB calls just blocks inside the loop.</li>
+<li><strong>Per-request loop overhead:</strong> a tiny cost on every async view; don't mark views async "for style."</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python</span></div><pre><code># pip install "flask[async]" httpx
+import asyncio, httpx
+from flask import Flask
+
+app = Flask(__name__)
+
+# ── The legit use case: parallel outbound calls in ONE request ──
+@app.get("/dashboard-data")
+async def dashboard_data():
+    async with httpx.AsyncClient(timeout=5) as client:
+        users_task  = client.get("https://api.internal/users/stats")
+        sales_task  = client.get("https://api.internal/sales/stats")
+        alerts_task = client.get("https://api.internal/alerts")
+
+        users, sales, alerts = await asyncio.gather(
+            users_task, sales_task, alerts_task
+        )                       # 3 calls in the time of the slowest one
+
+    return {
+        "users":  users.json(),
+        "sales":  sales.json(),
+        "alerts": alerts.json(),
+    }
+
+# Sync version would take t1 + t2 + t3.
+# Async version takes max(t1, t2, t3).
+# But NOTE: the worker is still busy for this whole request —
+# other users' requests wait for a free worker either way.</code></pre></div>
+
+<h3 class="sub">Choosing your concurrency story</h3>
+<div class="tbl"><table>
+<tr><th>Need</th><th>Right tool</th></tr>
+<tr><td>Handle more simultaneous users</td><td>More gunicorn workers/threads + caching (topics 25/26)</td></tr>
+<tr><td>Several slow API calls in one request</td><td>Flask async view + <code>asyncio.gather</code></td></tr>
+<tr><td>Long tasks after the response</td><td>Celery + Redis (topic 27)</td></tr>
+<tr><td>WebSockets / SSE / massive concurrency</td><td>Quart or FastAPI (ASGI)</td></tr>
+</table></div>
+</div>
+</section>
+
+<section class="topic" id="structure">
+<div class="wrap">
+<div class="topic-head"><span class="num">23</span><h2>Project Structure (App Factory)</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>The <strong>application factory</strong> is the pattern every serious Flask project converges on: instead of creating the app at import time (<code>app = Flask(__name__)</code> at the top of a module), you write a <strong><code>create_app(config)</code> function</strong> that builds and returns a fully configured app. Extensions are instantiated <em>empty</em> in a shared module (<code>db = SQLAlchemy()</code>) and bound later inside the factory (<code>db.init_app(app)</code>). This solves the three problems that kill single-file apps as they grow: <strong>circular imports</strong> (models need <code>db</code>, <code>db</code> needed <code>app</code>, routes need models…), <strong>testing</strong> (each test builds a fresh app with test config), and <strong>multiple configurations</strong> (dev/test/prod from one codebase).</p>
+</div></details>
+
+<details class="card" open><summary>Why the factory wins</summary><div class="card-body">
+<ul>
+<li><strong>No circular imports:</strong> blueprints and models import <code>db</code> from <code>extensions.py</code> — nobody imports the app object.</li>
+<li><strong>Testable:</strong> <code>create_app(TestConfig)</code> gives every test an isolated app + in-memory DB.</li>
+<li><strong>Config as classes:</strong> <code>DevConfig</code> / <code>TestConfig</code> / <code>ProdConfig</code> inherit a base; secrets come from environment variables (<code>python-dotenv</code> loads <code>.env</code> in dev).</li>
+<li><strong>Deploy-friendly:</strong> gunicorn can call the factory directly: <code>gunicorn "app:create_app()"</code>.</li>
+<li><strong>Layered:</strong> routes stay thin; business logic lives in <code>services/</code>; DB shape lives in <code>models/</code> — everything swappable and testable.</li>
+</ul>
+</div></details>
+
+<h3 class="sub">Production request flow</h3>
+<div class="codebox"><div class="codebar"><span class="lang">text</span></div><pre><code># How a request flows in production:
+#
+# Client → nginx (TLS, static files, rate limit)
+#            │
+#            └→ gunicorn (WSGI process manager)
+#                  ├── worker 1 ─┐
+#                  ├── worker 2 ─┼── your Flask app (create_app())
+#                  ├── worker 3 ─┤
+#                  └── worker 4 ─┘
+#                        │
+#                  PostgreSQL / Redis / Celery workers
+#
+# Run command:
+# gunicorn "app:create_app()" -w 4 -b 0.0.0.0:8000</code></pre></div>
+
+<h3 class="sub">Full folder structure</h3>
+<p class="lead">The complete layout for a production Flask app — config, extensions, blueprints, services, templates, and tests all separated.</p>
+
+<div class="codebox"><div class="codebar"><span class="lang">text</span></div><pre><code>my-flask-app/
+│
+├── app/                        <span class="cm"># all application code (the package)</span>
+│   ├── __init__.py             <span class="cm"># create_app() factory lives here</span>
+│   ├── config.py               <span class="cm"># Dev/Test/Prod config classes</span>
+│   ├── extensions.py           <span class="cm"># db, migrate, login_manager (unbound)</span>
+│   │
+│   ├── models/                 <span class="cm"># SQLAlchemy models (DB tables)</span>
+│   │   ├── __init__.py
+│   │   ├── user.py
+│   │   └── post.py
+│   │
+│   ├── blueprints/             <span class="cm"># route handlers, grouped by feature</span>
+│   │   ├── __init__.py
+│   │   ├── main.py             <span class="cm"># /, /about — public pages</span>
+│   │   ├── auth.py             <span class="cm"># /auth/login, /auth/register</span>
+│   │   └── api.py              <span class="cm"># /api/v1/* — JSON endpoints</span>
+│   │
+│   ├── services/               <span class="cm"># business logic (no HTTP in here)</span>
+│   │   ├── __init__.py
+│   │   └── user_service.py
+│   │
+│   ├── templates/              <span class="cm"># Jinja2 templates</span>
+│   │   ├── base.html
+│   │   ├── auth/login.html
+│   │   └── errors/404.html
+│   │
+│   └── static/                 <span class="cm"># css / js / images</span>
+│       └── css/style.css
+│
+├── migrations/                 <span class="cm"># Flask-Migrate / Alembic scripts</span>
+├── tests/                      <span class="cm"># mirrors app/ structure</span>
+│   ├── conftest.py             <span class="cm"># fixtures: app, client, db</span>
+│   ├── test_auth.py
+│   └── test_api.py
+│
+├── wsgi.py                     <span class="cm"># entry point: app = create_app()</span>
+├── .env                        <span class="cm"># secrets (NEVER commit)</span>
+├── .env.example                <span class="cm"># template for .env (commit this)</span>
+├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+└── .gitignore</code></pre></div>
+
+<h3 class="sub">Every file explained</h3>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · app/config.py</span></div><pre><code># One class per environment. Secrets always come from env vars.
+import os
+from dotenv import load_dotenv
+
+load_dotenv()                                   # reads .env in development
+
+class BaseConfig:
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+class DevConfig(BaseConfig):
+    DEBUG = True
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        "DATABASE_URL", "sqlite:///dev.db")
+
+class TestConfig(BaseConfig):
+    TESTING = True
+    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    WTF_CSRF_ENABLED = False                    # simpler form tests
+
+class ProdConfig(BaseConfig):
+    DEBUG = False
+    SQLALCHEMY_DATABASE_URI = os.environ["DATABASE_URL"]   # required!
+    SESSION_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SECURE = True
+
+config_map = {"dev": DevConfig, "test": TestConfig, "prod": ProdConfig}</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · app/extensions.py</span></div><pre><code># Instantiate extensions WITHOUT an app.
+# Everyone imports from here → zero circular imports.
+from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
+from flask_login import LoginManager
+
+db            = SQLAlchemy()
+migrate       = Migrate()
+login_manager = LoginManager()
+login_manager.login_view = "auth.login"        # blueprint.endpoint</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · app/__init__.py — the factory</span></div><pre><code>import os
+from flask import Flask, render_template
+from .config import config_map
+from .extensions import db, migrate, login_manager
+
+def create_app(config_name: str | None = None) -&gt; Flask:
+    config_name = config_name or os.environ.get("FLASK_CONFIG", "dev")
+
+    app = Flask(__name__)
+    app.config.from_object(config_map[config_name])
+
+    # ── 1. Bind extensions ──
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login_manager.init_app(app)
+
+    # ── 2. Register blueprints (import here → no cycles) ──
+    from .blueprints.main import bp as main_bp
+    from .blueprints.auth import bp as auth_bp
+    from .blueprints.api  import bp as api_bp
+    app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp, url_prefix="/auth")
+    app.register_blueprint(api_bp,  url_prefix="/api/v1")
+
+    # ── 3. Error pages ──
+    @app.errorhandler(404)
+    def not_found(e):
+        return render_template("errors/404.html"), 404
+
+    # ── 4. Shell context (flask shell gets db + models for free) ──
+    from .models.user import User
+    @app.shell_context_processor
+    def shell_ctx():
+        return {"db": db, "User": User}
+
+    return app</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · app/models/user.py</span></div><pre><code>from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
+from ..extensions import db, login_manager
+
+class User(UserMixin, db.Model):
+    __tablename__ = "users"
+    id       = db.Column(db.Integer, primary_key=True)
+    email    = db.Column(db.String(255), unique=True, index=True, nullable=False)
+    pw_hash  = db.Column(db.String(255), nullable=False)
+    role     = db.Column(db.String(20), default="user")
+
+    # Never store the plain password — property blocks reads too
+    @property
+    def password(self):
+        raise AttributeError("password is write-only")
+
+    @password.setter
+    def password(self, plain):
+        self.pw_hash = generate_password_hash(plain)
+
+    def check_password(self, plain) -&gt; bool:
+        return check_password_hash(self.pw_hash, plain)
+
+@login_manager.user_loader
+def load_user(user_id):
+    return db.session.get(User, int(user_id))</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · app/services/user_service.py</span></div><pre><code># Pure business logic — no request/response objects.
+# Reusable from routes, CLI commands, Celery tasks, and tests.
+from ..extensions import db
+from ..models.user import User
+
+class EmailTaken(Exception):
+    pass
+
+def register_user(email: str, password: str) -&gt; User:
+    exists = db.session.execute(
+        db.select(User).filter_by(email=email)
+    ).scalar_one_or_none()
+    if exists:
+        raise EmailTaken(email)
+
+    user = User(email=email, password=password)   # setter hashes it
+    db.session.add(user)
+    db.session.commit()
+    return user
+
+def authenticate(email: str, password: str) -&gt; User | None:
+    user = db.session.execute(
+        db.select(User).filter_by(email=email)
+    ).scalar_one_or_none()
+    if user and user.check_password(password):
+        return user
+    return None</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · app/blueprints/auth.py</span></div><pre><code># Routes stay THIN: parse → call service → respond.
+from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask_login import login_user, logout_user, login_required
+from ..services import user_service
+
+bp = Blueprint("auth", __name__)
+
+@bp.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        try:
+            user_service.register_user(request.form["email"],
+                                       request.form["password"])
+            flash("Account created — log in!")
+            return redirect(url_for("auth.login"))
+        except user_service.EmailTaken:
+            flash("Email already registered")
+    return render_template("auth/register.html")
+
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        user = user_service.authenticate(request.form["email"],
+                                         request.form["password"])
+        if user:
+            login_user(user)
+            return redirect(url_for("main.index"))
+        flash("Invalid credentials")
+    return render_template("auth/login.html")
+
+@bp.post("/logout")
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for("auth.login"))</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · wsgi.py + .env</span></div><pre><code># wsgi.py — what servers import
+from app import create_app
+app = create_app()
+
+# Run dev:   flask --app wsgi run --debug
+# Run prod:  gunicorn wsgi:app -w 4 -b 0.0.0.0:8000
+
+
+# ── .env (NEVER commit — real secrets) ──
+# SECRET_KEY=long-random-string-here
+# DATABASE_URL=postgresql://myuser:mypass@localhost:5432/mydb
+# FLASK_CONFIG=dev
+
+# ── .env.example (commit this template) ──
+# SECRET_KEY=change-me
+# DATABASE_URL=postgresql://user:password@localhost:5432/dbname
+# FLASK_CONFIG=dev</code></pre></div>
+
+<div class="callout"><span class="tag">Key principle</span>
+<strong>Blueprints are thin</strong> (HTTP only) → <strong>services hold the logic</strong> (pure Python) → <strong>models define the data</strong> → <strong>extensions.py breaks the import cycle</strong>. Follow those four rules and a Flask codebase stays pleasant at any size.
+</div>
+
+<h3 class="sub">How a request flows through the layers</h3>
+<div class="codebox"><div class="codebar"><span class="lang">text</span></div><pre><code># POST /auth/register  (email=y@dev.com, password=secret123)
+#
+# 1. gunicorn worker hands the WSGI request to Flask
+# 2. Werkzeug routing → blueprint "auth", view register()
+# 3. before_request hooks run (auth gates, timers…)
+# 4. View parses request.form → calls user_service.register_user()
+# 5. Service enforces business rules (email unique),
+#    hashes password, db.session.add + commit
+# 6. View redirects → after_request hooks add headers
+# 7. teardown removes the DB session
+#
+# Request:  Client → nginx → gunicorn → routing → blueprint → service → db
+# Response: db → service → blueprint → hooks → gunicorn → nginx → Client</code></pre></div>
+</div>
+</section>
+
+<section class="topic" id="testing">
+<div class="wrap">
+<div class="topic-head"><span class="num">24</span><h2>Testing</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p>Flask testing means instantiating your app <strong>in-process</strong> and firing fake requests at it — no real server, no network. The core tool is <code>app.test_client()</code>, which returns a client with <code>.get() / .post() / .patch() / .delete()</code> methods that run the full request cycle (routing, hooks, views, error handlers) and hand back a response you can assert on. Paired with <strong>pytest fixtures</strong> and the <strong>app factory</strong>, every test gets a fresh app configured with <code>TestConfig</code> (in-memory SQLite, CSRF off) and a clean database.</p>
+</div></details>
+
+<details class="card" open><summary>Core tools</summary><div class="card-body">
+<ul>
+<li><code>create_app("test")</code> — a dedicated config: <code>TESTING=True</code>, in-memory DB, <code>WTF_CSRF_ENABLED=False</code>.</li>
+<li><code>app.test_client()</code> — the fake browser. <code>client.post("/api/users", json={...})</code> sends JSON; <code>data={...}</code> sends form data; <code>follow_redirects=True</code> chases 302s.</li>
+<li><code>response.status_code</code>, <code>response.get_json()</code>, <code>response.data</code> (bytes), <code>response.text</code>, <code>response.headers</code> — what you assert on.</li>
+<li><code>app.test_cli_runner()</code> — invoke custom <code>flask</code> CLI commands in tests.</li>
+<li><code>app.test_request_context()</code> — fake a request context to unit-test helpers that touch <code>request</code>/<code>url_for</code>.</li>
+<li><code>client.session_transaction()</code> — read/write the session inside tests (e.g., pre-log-in a user).</li>
+</ul>
+</div></details>
+
+<details class="card diff" open><summary>How it differs</summary><div class="card-body">
+<ul>
+<li><strong>vs FastAPI:</strong> FastAPI's <code>TestClient</code> is httpx-based and swaps dependencies via <code>dependency_overrides</code>. Flask swaps behavior via <strong>config + factory</strong> — same goal, different lever.</li>
+<li><strong>vs Django:</strong> Django's <code>TestCase</code> auto-wraps each test in a DB transaction; in Flask you build that yourself with fixtures (create/drop or rollback per test).</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Shared DB state between tests:</strong> use a function-scoped fixture that creates and drops tables (or rolls back a transaction) per test — flaky "passes alone, fails in suite" bugs come from here.</li>
+<li><strong>Forgetting the app context:</strong> touching <code>db</code> in a fixture outside <code>app.app_context()</code> → RuntimeError.</li>
+<li><strong>CSRF in form tests:</strong> with CSRF on, every POST 400s — disable it in TestConfig or send the token.</li>
+<li><strong>Testing redirects:</strong> assert <code>302</code> + <code>response.headers["Location"]</code>, or pass <code>follow_redirects=True</code> and assert the final page.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · tests/conftest.py</span></div><pre><code># pip install pytest
+import pytest
+from app import create_app
+from app.extensions import db as _db
+
+@pytest.fixture
+def app():
+    """Fresh app + clean in-memory DB for every test."""
+    app = create_app("test")
+    with app.app_context():
+        _db.create_all()
+        yield app
+        _db.session.remove()
+        _db.drop_all()
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+@pytest.fixture
+def user(app):
+    """A ready-made user for auth tests."""
+    from app.models.user import User
+    u = User(email="y@dev.com", password="secret123")
+    _db.session.add(u)
+    _db.session.commit()
+    return u
+
+@pytest.fixture
+def logged_in(client, user):
+    client.post("/auth/login",
+                data={"email": "y@dev.com", "password": "secret123"})
+    return client</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · tests/test_api.py</span></div><pre><code>def test_health(client):
+    resp = client.get("/api/v1/health")
+    assert resp.status_code == 200
+    assert resp.get_json() == {"status": "ok"}
+
+def test_create_user(client):
+    resp = client.post("/api/v1/users",
+                       json={"name": "Yatin", "email": "new@dev.com"})
+    assert resp.status_code == 201
+    body = resp.get_json()
+    assert body["name"] == "Yatin"
+    assert "id" in body
+
+def test_validation_error(client):
+    resp = client.post("/api/v1/users", json={"name": ""})
+    assert resp.status_code == 400
+    assert "error" in resp.get_json()
+
+def test_missing_user_404(client):
+    assert client.get("/api/v1/users/9999").status_code == 404
+
+def test_protected_requires_login(client):
+    resp = client.get("/dashboard")
+    assert resp.status_code == 302                 # bounced to login
+    assert "/auth/login" in resp.headers["Location"]
+
+def test_dashboard_when_logged_in(logged_in):
+    resp = logged_in.get("/dashboard")
+    assert resp.status_code == 200
+    assert b"y@dev.com" in resp.data
+
+def test_login_flow_end_to_end(client, user):
+    resp = client.post("/auth/login",
+                       data={"email": "y@dev.com", "password": "secret123"},
+                       follow_redirects=True)
+    assert resp.status_code == 200
+
+# ── Unit-testing a helper that needs the request context ──
+def test_helper_with_request_context(app):
+    from flask import request
+    with app.test_request_context("/search?q=flask"):
+        assert request.args["q"] == "flask"
+
+# ── Pre-seeding the session directly ──
+def test_session_write(client):
+    with client.session_transaction() as sess:
+        sess["user_id"] = 42
+    resp = client.get("/whoami")
+    assert resp.get_json()["user_id"] == 42</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">bash</span></div><pre><code>pytest -v                      # run everything
+pytest tests/test_api.py -k login    # just login tests
+pip install pytest-cov
+pytest --cov=app --cov-report=term-missing   # coverage report</code></pre></div>
+
+<div class="callout"><span class="tag">Coverage sanity</span>
+Aim for solid coverage of <strong>services and error paths</strong>, not a vanity 100%. The valuable tests are: auth boundaries, validation rejects, and the unhappy paths users will absolutely find.
+</div>
+</div>
+</section>
+
+<section class="topic" id="deployment">
+<div class="wrap">
+<div class="topic-head"><span class="num">25</span><h2>Deployment</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Deployment</strong> means replacing the single-threaded dev server with a real <strong>WSGI server</strong> and putting the pieces around it: a process manager running multiple workers, a reverse proxy for TLS and static files, environment-based config, migrations on release, and logging/monitoring. The startup log literally warns you: <em>"This is a development server. Do not use it in a production deployment."</em> The standard stack is <strong>nginx → gunicorn → Flask</strong> on Linux (or <strong>waitress</strong> on Windows), usually wrapped in <strong>Docker</strong>.</p>
+</div></details>
+
+<details class="card" open><summary>The process model</summary><div class="card-body">
+<ul>
+<li><strong>gunicorn:</strong> <code>gunicorn "app:create_app()" -w 4 -b 0.0.0.0:8000</code> — 4 worker processes, each an independent copy of your app.</li>
+<li><strong>Worker count:</strong> rule of thumb <code>(2 × CPU cores) + 1</code>. I/O-heavy apps can add threads: <code>--threads 4</code> (or use <code>-k gevent</code> for greenlet workers).</li>
+<li><strong>Timeouts:</strong> <code>--timeout 30</code> kills stuck workers; long jobs belong in Celery, not in a request.</li>
+<li><strong>Statelessness:</strong> with N workers, in-process globals/caches diverge per worker — shared state (sessions, caches, rate limits) must live in Redis/DB.</li>
+<li><strong>Windows:</strong> gunicorn is Unix-only — use <code>waitress-serve --port=8000 wsgi:app</code>.</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Debug mode in prod</strong> = remote code execution risk. <code>DEBUG=False</code>, always.</li>
+<li><strong>Forgetting ProxyFix:</strong> behind nginx, <code>remote_addr</code> is 127.0.0.1 and <code>url_for(_external=True)</code> builds http:// URLs — apply <code>ProxyFix</code> (topic 15).</li>
+<li><strong>Secrets in git:</strong> <code>SECRET_KEY</code>/DB passwords come from env vars or a secrets manager — never the repo.</li>
+<li><strong>Skipping migrations on deploy:</strong> app boots, first query 500s. Run <code>flask db upgrade</code> in the release step.</li>
+<li><strong>Static via Flask:</strong> wastes workers — nginx or WhiteNoise should serve <code>/static/</code>.</li>
+</ul>
+</div></details>
+
+<h3 class="sub">Dockerfile</h3>
+<div class="codebox"><div class="codebar"><span class="lang">dockerfile</span></div><pre><code>FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Install deps first → Docker layer caching
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+# Non-root user (security best practice)
+RUN adduser --disabled-password --no-create-home appuser
+USER appuser
+
+EXPOSE 8000
+CMD ["gunicorn", "wsgi:app", \
+     "-w", "4", \
+     "--threads", "2", \
+     "-b", "0.0.0.0:8000", \
+     "--access-logfile", "-"]</code></pre></div>
+
+<h3 class="sub">docker-compose — full stack</h3>
+<div class="codebox"><div class="codebar"><span class="lang">yaml</span></div><pre><code># docker compose up --build  →  app + Postgres + Redis
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    depends_on: [db, redis]
+    command: &gt;
+      sh -c "flask db upgrade &amp;&amp;
+             gunicorn wsgi:app -w 4 -b 0.0.0.0:8000"
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: mydb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  pgdata:</code></pre></div>
+
+<h3 class="sub">nginx in front</h3>
+<div class="codebox"><div class="codebar"><span class="lang">nginx</span></div><pre><code>server {
+    listen 80;
+    server_name myapp.com;
+
+    location /static/ {                # nginx serves assets directly
+        alias /srv/myapp/app/static/;
+        expires 30d;
+    }
+
+    location / {                       # everything else → gunicorn
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+# Then in Flask:  app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)</code></pre></div>
+
+<h3 class="sub">Production checklist</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>How</th></tr>
+<tr><td>Real WSGI server</td><td><code>gunicorn "app:create_app()" -w 4</code> (waitress on Windows)</td></tr>
+<tr><td>Debug off</td><td><code>DEBUG=False</code>, no dev server, no <code>--reload</code></td></tr>
+<tr><td>Secrets</td><td>Env vars / secret manager; long random <code>SECRET_KEY</code></td></tr>
+<tr><td>HTTPS</td><td>nginx/Caddy or cloud LB terminates TLS; <code>SESSION_COOKIE_SECURE=True</code></td></tr>
+<tr><td>Proxy awareness</td><td><code>ProxyFix</code> middleware</td></tr>
+<tr><td>Migrations</td><td><code>flask db upgrade</code> in the release step</td></tr>
+<tr><td>Static files</td><td>nginx <code>alias</code> or WhiteNoise</td></tr>
+<tr><td>Logging</td><td>JSON/structured logs to stdout; Sentry for exceptions</td></tr>
+<tr><td>Health check</td><td><code>/health</code> endpoint for the LB / orchestrator</td></tr>
+<tr><td>Rate limiting</td><td>Flask-Limiter + Redis (topic 26)</td></tr>
+<tr><td>Background jobs</td><td>Celery workers, not request threads (topic 27)</td></tr>
+</table></div>
+
+<details class="card real" open><summary>Where people host Flask</summary><div class="card-body">
+<p><strong>Render / Railway / Fly.io</strong> — push code, get a URL (simplest). <strong>A VPS</strong> (Hetzner, DigitalOcean, Linode) with nginx + gunicorn + systemd — the classic, cheapest at scale. <strong>Docker on ECS / Cloud Run / Kubernetes</strong> — containerized fleets. <strong>PythonAnywhere</strong> — beginner-friendly Flask hosting. Serverless (Lambda via Zappa/serverless-wsgi) exists but cold starts + WSGI make it a niche choice.</p>
+</div></details>
+</div>
+</section>
+
+<section class="topic" id="redis">
+<div class="wrap">
+<div class="topic-head"><span class="num">26</span><h2>Redis with Flask</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Redis</strong> (REmote DIctionary Server) is an in-memory data store — all data lives in RAM, so typical operations finish in well under a millisecond. In a Flask stack it sits <em>beside</em> your real database and plays four huge roles: <strong>cache</strong> (skip expensive queries), <strong>rate limiter</strong> (count requests per client), <strong>server-side session store</strong> (revocable logins), and <strong>message broker</strong> for Celery (topic 27). It's not just key→value: Redis has strings, hashes, lists, sets, <strong>sorted sets</strong> (leaderboards), streams, and pub/sub.</p>
+</div></details>
+
+<details class="card" open><summary>The Flask power trio</summary><div class="card-body">
+<ul>
+<li><strong>Flask-Caching:</strong> <code>@cache.cached(timeout=300)</code> caches a whole view; <code>@cache.memoize()</code> caches a function <em>per argument set</em>; <code>cache.delete_memoized()</code> invalidates.</li>
+<li><strong>Flask-Limiter:</strong> <code>@limiter.limit("10/minute")</code> per route with counters stored in Redis so limits hold across all gunicorn workers.</li>
+<li><strong>Flask-Session:</strong> <code>SESSION_TYPE="redis"</code> moves session data server-side — instant logout-everywhere, no 4KB cookie ceiling.</li>
+<li><strong>redis-py direct:</strong> <code>r = redis.from_url(...)</code> for counters, locks, queues, and custom caching (cache-aside pattern below).</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>No TTL = memory leak:</strong> every cache key needs <code>ex=</code>/timeout, or Redis fills until eviction/OOM.</li>
+<li><strong>Stale cache after writes:</strong> updating the DB without deleting the cached key serves old data — invalidate on every write path.</li>
+<li><strong>Strings only:</strong> Redis stores bytes/strings — <code>json.dumps</code>/<code>loads</code> your objects (avoid pickle for anything untrusted).</li>
+<li><strong><code>KEYS *</code> in production blocks the server</strong> — use <code>SCAN</code>.</li>
+<li><strong>Per-worker in-memory "caches" aren't caches:</strong> with 4 gunicorn workers you'd have 4 disagreeing dicts — this is exactly why the shared store must be Redis.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · caching with Flask-Caching</span></div><pre><code># pip install flask-caching redis
+from flask import Flask
+from flask_caching import Cache
+
+app = Flask(__name__)
+app.config.update(
+    CACHE_TYPE="RedisCache",
+    CACHE_REDIS_URL="redis://localhost:6379/0",
+    CACHE_DEFAULT_TIMEOUT=300,
+)
+cache = Cache(app)                 # factory apps: cache.init_app(app)
+
+# ── Cache an entire view for 5 minutes ──
+@app.get("/stats")
+@cache.cached(timeout=300)
+def stats():
+    return {"totals": run_expensive_report()}     # hits DB 1×/5min
+
+# ── Cache per-argument (memoize) ──
+@cache.memoize(timeout=600)
+def get_user_profile(user_id):
+    return db.session.get(User, user_id)          # cached per user_id
+
+@app.post("/users/&lt;int:user_id&gt;")
+def update_user(user_id):
+    ...  # write to DB
+    cache.delete_memoized(get_user_profile, user_id)   # invalidate!
+    return {"ok": True}</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · manual cache-aside + rate limiting</span></div><pre><code># pip install redis flask-limiter
+import json, redis
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+
+r = redis.from_url("redis://localhost:6379/0", decode_responses=True)
+
+# ── Cache-aside pattern: check → miss → DB → store ──
+@app.get("/products/&lt;int:pid&gt;")
+def product(pid):
+    key = f"product:{pid}"
+    cached = r.get(key)
+    if cached:
+        return json.loads(cached)                 # cache HIT — no DB
+
+    prod = fetch_product_from_db(pid)             # cache MISS
+    if prod is None:
+        return {"error": "not found"}, 404
+    r.set(key, json.dumps(prod), ex=300)          # store with TTL
+    return prod
+
+# Invalidate on write:
+#   r.delete(f"product:{pid}")
+
+# ── Rate limiting (shared across ALL workers) ──
+limiter = Limiter(
+    get_remote_address,                           # limit per client IP
+    app=app,
+    storage_uri="redis://localhost:6379/1",
+    default_limits=["200 per hour"],
+)
+
+@app.get("/api/search")
+@limiter.limit("10 per minute")                   # stricter on this route
+def search():
+    return {"results": []}
+# Over the limit → automatic 429 Too Many Requests</code></pre></div>
+
+<h3 class="sub">Redis commands you'll actually use</h3>
+<div class="tbl"><table>
+<tr><th>Operation</th><th>redis-py</th><th>Use case</th></tr>
+<tr><td>Set with TTL</td><td><code>r.set("k", v, ex=300)</code></td><td>Cache for 5 min</td></tr>
+<tr><td>Get</td><td><code>r.get("k")</code></td><td>Read cache</td></tr>
+<tr><td>Delete</td><td><code>r.delete("k")</code></td><td>Invalidate</td></tr>
+<tr><td>Increment</td><td><code>r.incr("counter")</code></td><td>Counters, rate limits</td></tr>
+<tr><td>Expire / TTL</td><td><code>r.expire("k", 60)</code> / <code>r.ttl("k")</code></td><td>Lifetimes</td></tr>
+<tr><td>Hash</td><td><code>r.hset("user:1", mapping={...})</code> / <code>r.hgetall</code></td><td>Object storage</td></tr>
+<tr><td>List push/pop</td><td><code>r.lpush("q", x)</code> / <code>r.rpop("q")</code></td><td>Simple queue</td></tr>
+<tr><td>Sorted set</td><td><code>r.zadd("board", {"yatin": 92})</code> / <code>r.zrevrange</code></td><td>Leaderboards</td></tr>
+<tr><td>Publish</td><td><code>r.publish("events", msg)</code></td><td>Pub/sub fan-out</td></tr>
+</table></div>
+
+<div class="callout warn"><span class="tag">Remember</span>
+Redis is <strong>not your database</strong>. It's volatile speed. The truth lives in PostgreSQL; Redis just makes reading it (and coordinating workers) fast.
+</div>
+</div>
+</section>
+
+<section class="topic" id="celery">
+<div class="wrap">
+<div class="topic-head"><span class="num">27</span><h2>Celery (Background Tasks)</h2></div>
+
+<details class="card" open><summary>What is it</summary><div class="card-body">
+<p><strong>Celery</strong> is a distributed task queue: your Flask view drops a job description onto a <strong>broker</strong> (Redis or RabbitMQ) and returns instantly; separate <strong>worker processes</strong> pick jobs up and run them, optionally storing results in a <strong>result backend</strong>. This is how Flask apps do anything slow — sending email, generating PDFs, resizing images, calling flaky third-party APIs, nightly reports — without freezing a web worker for the duration. Flask has no FastAPI-style <code>BackgroundTasks</code>; in the Flask world, Celery (or the lighter <strong>RQ</strong>) <em>is</em> the answer, and it brings retries, scheduling (beat), and horizontal scaling for free.</p>
+</div></details>
+
+<details class="card" open><summary>Core concepts</summary><div class="card-body">
+<ul>
+<li><strong>Task:</strong> a plain function decorated with <code>@shared_task</code> / <code>@celery.task</code>.</li>
+<li><strong>Calling:</strong> <code>task.delay(args)</code> (shortcut) or <code>task.apply_async(args, countdown=60, retry=…)</code> — both return an <code>AsyncResult</code> with an <code>.id</code>.</li>
+<li><strong>Broker:</strong> the queue itself — <code>redis://localhost:6379/0</code> is the easy start.</li>
+<li><strong>Worker:</strong> <code>celery -A make_celery worker --loglevel INFO</code> — run as many as you need, on as many machines as you need.</li>
+<li><strong>Result backend:</strong> where return values/status live so the web app can poll <code>AsyncResult(id).state</code>.</li>
+<li><strong>Beat:</strong> Celery's cron — periodic tasks on a schedule.</li>
+<li><strong>Flask twist:</strong> tasks often need the DB/config → wrap execution in <code>app.app_context()</code> (the official <code>FlaskTask</code> pattern below).</li>
+</ul>
+</div></details>
+
+<details class="card gotcha" open><summary>Common gotchas</summary><div class="card-body">
+<ul>
+<li><strong>Passing ORM objects to tasks:</strong> arguments are JSON-serialized — pass <code>user_id</code>, not <code>user</code>, and re-fetch inside the task.</li>
+<li><strong>No app context in the worker:</strong> "Working outside of application context" — the <code>FlaskTask</code> wrapper exists precisely for this.</li>
+<li><strong>Forgetting to run the worker:</strong> <code>.delay()</code> succeeds (job queued!) but nothing ever executes — a classic "why is my email not sending."</li>
+<li><strong>Non-idempotent retries:</strong> retries mean a task may run twice — make tasks safe to repeat (e.g., "send if not already sent").</li>
+<li><strong>Windows:</strong> Celery's prefork pool struggles on Windows — dev with <code>--pool=solo</code> or use WSL/Docker.</li>
+</ul>
+</div></details>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · wiring Celery into the app factory</span></div><pre><code># pip install celery redis
+# app/celery_utils.py — the official Flask docs pattern
+from celery import Celery, Task
+
+def celery_init_app(app):
+    class FlaskTask(Task):
+        def __call__(self, *args, **kwargs):
+            with app.app_context():            # DB + config work in tasks
+                return self.run(*args, **kwargs)
+
+    celery_app = Celery(app.name, task_cls=FlaskTask)
+    celery_app.config_from_object(app.config["CELERY"])
+    celery_app.set_default()
+    app.extensions["celery"] = celery_app
+    return celery_app
+
+
+# In create_app():
+app.config["CELERY"] = dict(
+    broker_url="redis://localhost:6379/0",
+    result_backend="redis://localhost:6379/1",
+    task_ignore_result=False,
+)
+celery_init_app(app)
+
+
+# make_celery.py — what the worker command imports
+from app import create_app
+flask_app = create_app()
+celery_app = flask_app.extensions["celery"]</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">python · tasks + using them from views</span></div><pre><code># app/tasks.py
+from celery import shared_task
+
+@shared_task(ignore_result=True)
+def send_welcome_email(user_id):
+    user = db.session.get(User, user_id)       # re-fetch by id
+    smtp_send(to=user.email, subject="Welcome!")
+
+@shared_task(bind=True, max_retries=3)
+def call_flaky_api(self, order_id):
+    try:
+        return post_to_partner(order_id)
+    except TimeoutError as exc:
+        # retry in 30s, then 60s, then 120s
+        raise self.retry(exc=exc, countdown=30 * (2 ** self.request.retries))
+
+@shared_task
+def generate_report(month):
+    data = crunch_numbers(month)               # takes minutes — who cares!
+    return {"rows": len(data)}
+
+
+# app/blueprints/api.py — fire and track
+from celery.result import AsyncResult
+from ..tasks import send_welcome_email, generate_report
+
+@bp.post("/signup")
+def signup():
+    user = user_service.register_user(...)
+    send_welcome_email.delay(user.id)          # returns in microseconds
+    return {"id": user.id}, 201                # response is instant
+
+@bp.post("/reports")
+def start_report():
+    result = generate_report.delay("2026-08")
+    return {"task_id": result.id}, 202          # 202 Accepted
+
+@bp.get("/reports/&lt;task_id&gt;")
+def report_status(task_id):
+    res = AsyncResult(task_id)
+    return {
+        "state": res.state,                     # PENDING / STARTED / SUCCESS / FAILURE
+        "result": res.result if res.successful() else None,
+    }</code></pre></div>
+
+<div class="codebox"><div class="codebar"><span class="lang">bash · running it all</span></div><pre><code># Terminal 1 — Redis (broker + results)
+docker run -p 6379:6379 redis:7-alpine
+
+# Terminal 2 — the web app
+gunicorn wsgi:app -w 4
+
+# Terminal 3 — celery worker(s)
+celery -A make_celery worker --loglevel INFO --concurrency 4
+
+# Optional — scheduled tasks (Celery beat)
+celery -A make_celery beat --loglevel INFO
+
+# Optional — web dashboard for tasks
+pip install flower
+celery -A make_celery flower          # → http://localhost:5555</code></pre></div>
+
+<h3 class="sub">When to use what</h3>
+<div class="tbl"><table>
+<tr><th>Need</th><th>Tool</th><th>Why</th></tr>
+<tr><td>Anything &gt; ~1s in a request</td><td>Celery task</td><td>Web workers stay free</td></tr>
+<tr><td>Retries / scheduling / fan-out</td><td>Celery (+ beat)</td><td>Built in</td></tr>
+<tr><td>Simple queue, less machinery</td><td>RQ</td><td>Redis-only, tiny API</td></tr>
+<tr><td>Fire several HTTP calls in one request</td><td>Flask async view</td><td>No infra needed (topic 22)</td></tr>
+</table></div>
+</div>
+</section>
+
+<section class="topic" id="interview">
+<div class="wrap">
+<div class="topic-head"><span class="num">28</span><h2>Interview Questions</h2></div>
+<p class="lead">The questions that actually get asked — tap to reveal crisp, interview-ready answers.</p>
+
+<details class="qa"><summary><span class="qn">Q1</span>What is Flask, and why is it called a "micro" framework?</summary><div class="qa-body">
+<p>Flask is a lightweight WSGI web framework built on Werkzeug (HTTP/routing) and Jinja2 (templates). "Micro" refers to the <strong>core being small and unopinionated</strong> — no built-in ORM, forms, or auth — not to the size of apps you can build. Functionality is added via extensions, so you assemble exactly the stack you need.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q2</span>Flask vs Django — when would you choose each?</summary><div class="qa-body">
+<p><strong>Django</strong> when you want batteries included — ORM, admin, auth, migrations — and strong conventions for a large, content-heavy app or a big team. <strong>Flask</strong> when you want a small footprint, full architectural control, a service/API, a prototype, or to wrap something unusual (ML models, custom storage). Flask starts faster; Django decides more for you.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q3</span>Flask vs FastAPI?</summary><div class="qa-body">
+<p>FastAPI is <strong>ASGI/async-first</strong> with automatic Pydantic validation and auto-generated OpenAPI docs — ideal for high-concurrency JSON APIs. Flask is <strong>WSGI/sync</strong>, has first-class templates, a huge mature ecosystem, and total freedom, but validation and docs are DIY. Rendered websites and classic apps → Flask; typed modern APIs → FastAPI.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q4</span>What is WSGI? How does it differ from ASGI?</summary><div class="qa-body">
+<p><strong>WSGI</strong> (Web Server Gateway Interface) is the standard synchronous contract between Python web servers (gunicorn) and apps (Flask): the server calls <code>app(environ, start_response)</code> once per request, one request per worker at a time. <strong>ASGI</strong> is its asynchronous successor — an event-driven interface supporting <code>await</code>, WebSockets, and thousands of concurrent connections per process. Flask speaks WSGI; FastAPI/Quart speak ASGI.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q5</span>What are Werkzeug and Jinja2?</summary><div class="qa-body">
+<p><strong>Werkzeug</strong> is the WSGI toolkit under Flask: request/response objects, URL routing and converters, the dev server, the debugger, and utilities like <code>secure_filename</code> and password hashing. <strong>Jinja2</strong> is the template engine: <code>{{ }}</code> expressions, <code>{% %}</code> statements, inheritance, filters, and auto-escaping. Flask is essentially an elegant glue layer over the two.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q6</span>Explain the application context and request context.</summary><div class="qa-body">
+<p>Flask pushes a <strong>request context</strong> for each HTTP request (powering <code>request</code> and <code>session</code>) and an <strong>application context</strong> whenever it works on behalf of an app (powering <code>current_app</code> and <code>g</code>); pushing a request context pushes an app context automatically. These "globals" are <strong>context-local proxies</strong> — each thread/execution context resolves them to its own real objects, which is why concurrent requests don't collide. Outside a request (scripts, shells, workers) you push one manually: <code>with app.app_context():</code>.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q7</span>What's the difference between g and session?</summary><div class="qa-body">
+<p><code>g</code> lives in <strong>server memory for exactly one request</strong> — a scratchpad for things like the DB connection or the loaded user; it's gone when the response is sent. <code>session</code> persists <strong>across requests per user</strong>, stored client-side in a signed cookie — user_id, role, flash messages. Mixing them up is the classic Flask interview trap.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q8</span>How do Flask sessions work internally? Are they encrypted?</summary><div class="qa-body">
+<p>The session dict is serialized, <strong>signed with SECRET_KEY</strong> via itsdangerous, and stored in the browser cookie. On each request Flask verifies the signature — tampering invalidates the session. But the data is only base64-encoded: <strong>signed ≠ encrypted</strong> — users can read it, so never put secrets in it. Server-side sessions (Flask-Session + Redis) fix readability, size limits, and revocation.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q9</span>Why is SECRET_KEY so important?</summary><div class="qa-body">
+<p>It signs session cookies, CSRF tokens (Flask-WTF), and anything using itsdangerous (password-reset tokens, remember-me cookies). If it leaks, an attacker can <strong>forge sessions</strong> — e.g., mint a cookie claiming <code>user_id=1</code> — and forge CSRF tokens. It must be long, random, per-environment, loaded from env vars, and rotating it logs everyone out.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q10</span>What is the application factory pattern and why use it?</summary><div class="qa-body">
+<p>Instead of a module-level <code>app = Flask(__name__)</code>, you define <code>create_app(config)</code> that builds, configures, and returns the app; extensions are created unbound in <code>extensions.py</code> and attached with <code>init_app(app)</code>. Benefits: <strong>no circular imports</strong>, <strong>per-test fresh apps</strong> with test config, <strong>multiple environments</strong> from one codebase, and clean deployment (<code>gunicorn "app:create_app()"</code>).</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q11</span>What are blueprints and why do they matter?</summary><div class="qa-body">
+<p>Blueprints are modular bundles of routes (plus templates, static files, hooks, and error handlers) registered onto the app, optionally under a URL prefix — <code>auth</code>, <code>blog</code>, <code>api/v1</code>. They give large apps structure, namespaced endpoints (<code>url_for("blog.index")</code>), scoped before_request/error handlers, versioned APIs, and they're the other half of the factory pattern's answer to circular imports.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q12</span>Explain before_request, after_request, and teardown_request.</summary><div class="qa-body">
+<p><code>before_request</code> runs before the view — returning a response there <strong>skips the view</strong> (auth gates). The view runs. <code>after_request(response)</code> receives and must return the response — add headers, logging (skipped on unhandled exceptions). <code>teardown_request/teardown_appcontext</code> run <strong>always</strong>, even after errors — resource cleanup like closing DB connections. Blueprint-level versions scope to that blueprint.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q13</span>What does url_for do and why use it over hardcoded URLs?</summary><div class="qa-body">
+<p><code>url_for("endpoint", param=value)</code> builds a URL from the <strong>endpoint name</strong> (function/blueprint name), not the path string. Rename a route and every template, redirect, and test keeps working; it handles URL prefixes, escaping, query args, blueprint namespaces, and <code>_external=True</code> absolute URLs. Hardcoding paths breaks silently the day anything moves.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q14</span>How does Flask's trailing-slash behavior work?</summary><div class="qa-body">
+<p>A rule ending in a slash (<code>/projects/</code>) behaves like a directory: requesting <code>/projects</code> gets a <strong>redirect</strong> to the canonical slashed URL. A rule without a slash (<code>/about</code>) behaves like a file: <code>/about/</code> is a <strong>404</strong>. It keeps URLs canonical (good for SEO), but API clients that don't follow redirects can trip on it.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q15</span>request.args vs request.form vs request.get_json() vs request.data?</summary><div class="qa-body">
+<p><code>args</code> = query-string params (<code>?page=2</code>). <code>form</code> = urlencoded/multipart POST bodies (HTML forms). <code>get_json()</code> = parsed JSON bodies (fetch/axios). <code>data</code> = raw bytes when nothing else fits (webhooks, XML). <code>values</code> combines args+form. The classic bug: sending JSON from the frontend and reading <code>request.form</code> — it'll be empty.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q16</span>What is CSRF and how does Flask defend against it?</summary><div class="qa-body">
+<p>Cross-Site Request Forgery: a malicious site makes the victim's browser send a state-changing request to your app, riding on their cookies. Defense: <strong>Flask-WTF's CSRF tokens</strong> — a signed token embedded in each form (<code>form.hidden_tag()</code>) that attackers can't read or forge; requests without a valid token get 400. Plus <code>SameSite=Lax</code> cookies as a second layer. Pure token-header APIs (no cookies) are inherently CSRF-safe.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q17</span>How do you handle errors globally in Flask?</summary><div class="qa-body">
+<p><code>abort(code)</code> raises a Werkzeug <code>HTTPException</code> from anywhere; <code>@app.errorhandler(404)</code> customizes a status; <code>@app.errorhandler(MyDomainError)</code> maps your own exceptions to responses; and a single <code>@app.errorhandler(HTTPException)</code> can JSON-ify every HTTP error for APIs. Unhandled exceptions become 500s — log them (Sentry) and return a generic body, never a traceback.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q18</span>Why can't you use the Flask dev server in production, and what do you use?</summary><div class="qa-body">
+<p>The dev server is single-process, not hardened, not performance-tuned — and debug mode's interactive debugger is <strong>remote code execution</strong> if exposed. Production: <strong>gunicorn</strong> with multiple workers (<code>(2×CPU)+1</code>) behind <strong>nginx</strong> for TLS/static/buffering, with <code>ProxyFix</code> applied — or waitress on Windows — typically in Docker.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q19</span>How do you scale a Flask application?</summary><div class="qa-body">
+<p>Vertically: more gunicorn workers/threads per box. Horizontally: multiple stateless app instances behind a load balancer — which requires moving all shared state out of process: sessions/caches/rate-limits into <strong>Redis</strong>, files into object storage, long work into <strong>Celery</strong> workers, and the DB tuned with pooling, indexes, and read replicas. Cache aggressively (Flask-Caching), serve static via nginx/CDN.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q20</span>Can Flask do async? What are the limits?</summary><div class="qa-body">
+<p>Flask 2.0+ supports <code>async def</code> views (<code>pip install "flask[async]"</code>), but Flask remains WSGI: each async view gets a temporary event loop inside its worker thread. Useful for awaiting several external calls concurrently <em>within one request</em> (<code>asyncio.gather</code>) — but it does <strong>not</strong> increase how many users you can serve. True async concurrency (WebSockets, SSE, huge fan-in) needs ASGI: <strong>Quart</strong> (Flask's async twin) or FastAPI.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q21</span>How do you test a Flask app?</summary><div class="qa-body">
+<p>pytest + the app factory: a fixture builds <code>create_app("test")</code> (in-memory DB, CSRF off), creates tables in an app context, and yields <code>app.test_client()</code>. Tests call <code>client.post("/api/users", json={...})</code> and assert on <code>status_code</code> / <code>get_json()</code>. Extras: <code>test_request_context()</code> for helpers, <code>session_transaction()</code> to preload sessions, <code>follow_redirects=True</code> for flows, coverage via pytest-cov.</p>
+</div></details>
+
+<details class="qa"><summary><span class="qn">Q22</span>How would you add background jobs to Flask?</summary><div class="qa-body">
+<p>Flask has no built-in background task system, so anything slow goes to a task queue: <strong>Celery</strong> (or RQ) with Redis as broker — the view calls <code>task.delay(id)</code> and returns 202 immediately; separate worker processes execute with an app context (the <code>FlaskTask</code> wrapper), with retries and beat scheduling built in. Spawning raw threads from views is fragile (no retries, dies with the process) and belongs only in throwaway scripts.</p>
+</div></details>
+</div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="python.html">← Python Guide</a>
+      <a href="fastapi.html">FastAPI Guide</a>
+      <a href="#intro">Back to top ↑</a>
+    </div>
+    <p>Flask Mastery — The Complete Guide · built for the grind ⚗</p>
+  </div>
+</footer>
+</main>
+
+<script>
+// ───────── sidebar toggle (mobile) ─────────
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+const menuBtn = document.getElementById('menuBtn');
+function closeMenu(){ sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+menuBtn.addEventListener('click', () => {
+  sidebar.classList.toggle('open'); overlay.classList.toggle('show');
+});
+overlay.addEventListener('click', closeMenu);
+sidebar.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', closeMenu));
+
+// ───────── scroll progress + top button ─────────
+const progress = document.getElementById('progress');
+const topBtn = document.getElementById('topBtn');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const max = h.scrollHeight - h.clientHeight;
+  progress.style.width = (max ? (h.scrollTop / max) * 100 : 0) + '%';
+  topBtn.classList.toggle('show', h.scrollTop > 600);
+}, { passive: true });
+topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+// ───────── scrollspy: highlight active nav link ─────────
+const navLinks = [...document.querySelectorAll('.nav-group a[href^="#"]')];
+const linkById = Object.fromEntries(navLinks.map(a => [a.getAttribute('href').slice(1), a]));
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const link = linkById[e.target.id];
+      if (link) { link.classList.add('active'); }
+    }
+  });
+}, { rootMargin: '-15% 0px -70% 0px' });
+document.querySelectorAll('section.topic').forEach(s => spy.observe(s));
+
+// ───────── copy buttons on every code block ─────────
+document.querySelectorAll('.codebox').forEach(box => {
+  const bar = box.querySelector('.codebar');
+  const code = box.querySelector('pre code');
+  if (!bar || !code) return;
+  const btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = 'copy';
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      btn.textContent = 'copied!';
+    } catch (e) { btn.textContent = 'nope :('; }
+    setTimeout(() => (btn.textContent = 'copy'), 1400);
+  });
+  bar.appendChild(btn);
+});
+
+// ───────── tiny syntax highlighter ─────────
+(function () {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const RE = new RegExp([
+    '(#[^\\n]*)',                                                        // 1 comment
+    '("""[\\s\\S]*?"""|\'\'\'[\\s\\S]*?\'\'\'|[frbu]{0,2}"(?:\\\\.|[^"\\\\\\n])*"|[frbu]{0,2}\'(?:\\\\.|[^\'\\\\\\n])*\')', // 2 string
+    '(\\{[{%][\\s\\S]*?[}%]\\})',                                        // 3 jinja
+    '(@[A-Za-z_][\\w.]*)',                                               // 4 decorator
+    '(\\b(?:def|class|return|if|elif|else|for|while|import|from|as|with|try|except|finally|raise|yield|lambda|pass|break|continue|and|or|not|in|is|None|True|False|async|await|global|nonlocal|del|assert|match|case)\\b)', // 5 keyword
+    '(\\b(?:print|len|range|dict|list|set|tuple|str|int|float|bool|type|isinstance|super|self|cls|open|enumerate|zip|map|filter|sorted|sum|min|max|abs|round|any|all|next|getattr|setattr|hasattr)\\b)', // 6 builtin
+    '(\\b\\d[\\d_]*(?:\\.\\d+)?\\b)'                                     // 7 number
+  ].join('|'), 'g');
+  const CLS = ['', 'tok-c', 'tok-s', 'tok-j', 'tok-d', 'tok-k', 'tok-b', 'tok-n'];
+
+  document.querySelectorAll('pre code').forEach(block => {
+    const src = block.textContent;
+    let out = '', last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(src)) !== null) {
+      out += esc(src.slice(last, m.index));
+      let cls = '';
+      for (let i = 1; i < CLS.length; i++) { if (m[i] !== undefined) { cls = CLS[i]; break; } }
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = RE.lastIndex;
+    }
+    out += esc(src.slice(last));
+    block.innerHTML = out;
+  });
+})();
+</script>
+</body>
+</html>
