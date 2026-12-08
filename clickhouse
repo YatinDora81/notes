@@ -1,0 +1,3422 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClickHouse Notes</title>
+<meta name="description" content="ClickHouse handbook from MySQL basics to VP-level decisions, as easy-to-read notes.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='8' fill='%231F5FCC'/%3E%3Cpath d='M10 12h12M10 16h12M10 20h8' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+  // Apply saved reading settings before the first paint, so the page never flashes the wrong theme.
+  (function () {
+    var d = document.documentElement
+    function get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }
+    var pref = get('chr:theme')
+    if (['light', 'sepia', 'dark'].indexOf(pref) < 0) pref = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    d.dataset.theme = pref
+    var size = get('chr:size')
+    if ([16, 18, 20, 22].indexOf(size) >= 0) d.style.setProperty('--fs', size + 'px')
+    if (get('chr:font') === 'serif') d.dataset.font = 'serif'
+  })()
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/atkinson-hyperlegible-next@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/atkinson-hyperlegible-mono@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/literata@5/index.css">
+<style>
+/* ---------- Themes ---------- */
+:root {
+  --sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Literata Variable", Georgia, "Times New Roman", serif;
+  --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs: 18px;                                  /* reading size, set in Reading settings */
+  --measure: calc(var(--fs) * 36);             /* about 65-70 characters per line */
+  --wide: calc(var(--fs) * 47);                /* tables, code and diagrams get more room */
+  --side-w: 292px;
+  --bar-h: 52px;
+
+  --bg: #FFFFFF; --side: #F6F7F9; --raise: #F6F8FA; --hover: rgba(23, 25, 28, .055);
+  --ink: #17191C; --body: #2B2F36; --ink-2: #454B55; --muted: #5F6672;
+  --line: #E4E7EB; --line-2: #CFD4DB;
+  --accent: #1F5FCC; --accent-ink: #FFFFFF; --accent-line: rgba(31, 95, 204, .4);
+  --mark: #FFE27A; --select: rgba(31, 95, 204, .18);
+  --code-bg: #F6F8FA; --code-inline: #EEF1F4;
+  --pop: #FFFFFF; --seg-on: #FFFFFF;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --shadow: 0 12px 32px rgba(15, 20, 30, .14), 0 2px 6px rgba(15, 20, 30, .06);
+  --lv-start: #8A6A00; --lv-basics: #1A7F37; --lv-engineer: #0969DA; --lv-senior: #8250DF;
+  --lv-architect: #BC4C00; --lv-vp: #CF222E; --lv-appendix: #57606A;
+  --c-note: #0969DA; --c-tip: #1A7F37; --c-important: #8250DF; --c-warning: #9A6700; --c-caution: #CF222E;
+  --hl-kw: #CF222E; --hl-str: #0A3069; --hl-num: #0550AE; --hl-fn: #8250DF; --hl-type: #953800; --hl-com: #5E6670; --hl-meta: #57606A;
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--bg));
+  color-scheme: light;
+}
+[data-theme="sepia"] {
+  --bg: #F7F0E2; --side: #EFE6D3; --raise: #F1E8D6; --hover: rgba(58, 49, 39, .07);
+  --ink: #2A241C; --body: #3A3127; --ink-2: #4F4436; --muted: #6A5D4C;
+  --line: #E3D7C1; --line-2: #D2C3A6;
+  --accent: #1E5AA8; --accent-ink: #FFFFFF; --accent-line: rgba(30, 90, 168, .4);
+  --mark: #F7D45E; --select: rgba(30, 90, 168, .18);
+  --code-bg: #F1E8D6; --code-inline: #ECE1CB;
+  --pop: #FBF6EC; --seg-on: #FBF6EC;
+  --shadow: 0 12px 32px rgba(60, 45, 20, .16), 0 2px 6px rgba(60, 45, 20, .07);
+  --lv-start: #855E00; --lv-basics: #2D7536; --lv-engineer: #1E5AA8; --lv-senior: #6A45B0;
+  --lv-architect: #9E4A0C; --lv-vp: #AE2A22; --lv-appendix: #6A5D4C;
+  --c-note: #1E5AA8; --c-tip: #2D7536; --c-important: #6A45B0; --c-warning: #855E00; --c-caution: #AE2A22;
+  --hl-kw: #AE2A22; --hl-str: #1D4A78; --hl-num: #0B4F9E; --hl-fn: #6A3DBE; --hl-type: #853700; --hl-com: #675C4C; --hl-meta: #6A5D4C;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  /* Midnight: blue-black, never pure black; text is off-white to avoid glare */
+  --bg: #111418; --side: #0C0E12; --raise: #171B21; --hover: rgba(255, 255, 255, .055);
+  --ink: #E8ECF1; --body: #CAD1DA; --ink-2: #B3BCC8; --muted: #8C96A4;
+  --line: #222831; --line-2: #323A46;
+  --accent: #7CB4FF; --accent-ink: #0B1220; --accent-line: rgba(124, 180, 255, .45);
+  --mark: rgba(255, 196, 64, .32); --select: rgba(124, 180, 255, .3);
+  --code-bg: #15191F; --code-inline: #1D222A;
+  --pop: #1A1F27; --seg-on: #29303B;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%230B1220' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --shadow: 0 16px 40px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .35);
+  --lv-start: #E6C36A; --lv-basics: #7DDB97; --lv-engineer: #7CB4FF; --lv-senior: #C3A4FF;
+  --lv-architect: #FFAE73; --lv-vp: #FF8A8A; --lv-appendix: #9AA4B2;
+  --c-note: #7CB4FF; --c-tip: #7DDB97; --c-important: #C3A4FF; --c-warning: #E6C36A; --c-caution: #FF8A8A;
+  --hl-kw: #C9A2FF; --hl-str: #9AD8A0; --hl-num: #F4B47A; --hl-fn: #7CB4FF; --hl-type: #6CD0E6; --hl-com: #8590A0; --hl-meta: #8C96A4;
+  color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+button, input { font: inherit; color: inherit; }
+::selection { background: var(--select); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: fixed; z-index: 60; left: 12px; top: -60px; padding: 9px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+.skip:focus { top: 12px; }
+* { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); height: 100vh; height: 100dvh; }
+body.focus .app { grid-template-columns: 0 minmax(0, 1fr); }
+body.focus .side { visibility: hidden; }
+
+/* ---------- Sidebar ---------- */
+.side { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--side); border-right: 1px solid var(--line); }
+.side-head { display: flex; flex-direction: column; gap: 14px; padding: 18px 14px 12px; }
+.brand { display: flex; align-items: center; gap: 11px; padding: 0 4px; }
+.brand svg { width: 32px; height: 32px; flex: none; }
+.logo-bg { fill: var(--accent); }
+.logo-ln { stroke: var(--accent-ink); }
+.brand-name { display: block; color: var(--ink); font-size: 16px; font-weight: 750; line-height: 1.2; }
+.brand-sub { display: block; color: var(--muted); font-size: 13px; }
+.search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 11px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg); transition: border-color .15s, box-shadow .15s; }
+.search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.search svg { width: 17px; height: 17px; flex: none; color: var(--muted); }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 15px; }
+.search input::placeholder { color: var(--muted); }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search kbd { padding: 0 6px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--muted); font: 600 12px/20px var(--sans); }
+.nav { flex: 1; min-height: 0; padding: 2px 10px 24px; overflow-y: auto; }
+.group + .group { margin-top: 4px; }
+.group-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 7px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 750; text-align: left; cursor: pointer; }
+.group-btn:hover { background: var(--hover); }
+.chev { width: 14px; height: 14px; flex: none; color: var(--muted); transition: transform .15s; }
+.group[data-open="false"] .chev { transform: rotate(-90deg); }
+.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lv); }
+.group-btn .count { margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.group ul { margin: 0 0 6px; padding: 0; list-style: none; }
+.group[data-open="false"] ul { display: none; }
+.item { display: flex; gap: 9px; padding: 7px 10px 7px 8px; border-radius: 6px; color: var(--ink-2); font-size: 14.5px; line-height: 1.35; text-decoration: none; }
+.item:hover { background: var(--hover); color: var(--ink); }
+.item .n { flex: none; min-width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.item[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.item[aria-current="page"] .n { color: inherit; }
+.results-count { margin: 4px 8px 6px; color: var(--muted); font-size: 13px; }
+.results { margin: 0; padding: 0; list-style: none; }
+.result { display: block; padding: 9px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.result:hover, .result.sel { background: var(--hover); }
+.result .t { display: block; font-size: 14.5px; font-weight: 700; line-height: 1.35; }
+.result .s { display: -webkit-box; margin-top: 3px; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 1.45; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.result mark { border-radius: 2px; background: var(--mark); color: var(--ink); }
+.empty { margin: 10px 8px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.side-foot { padding: 12px 18px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
+/* ---------- Top bar ---------- */
+.main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bar { position: relative; z-index: 10; display: flex; flex: none; align-items: center; gap: 6px; height: var(--bar-h); padding: 0 10px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.icon-btn { display: inline-grid; flex: none; place-items: center; min-width: 38px; height: 38px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.icon-btn:hover, .icon-btn[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.icon-btn svg { width: 20px; height: 20px; }
+.aa { font-size: 15px; font-weight: 750; letter-spacing: .01em; }
+.theme-btn { display: inline-flex; align-items: center; gap: 7px; padding: 0 12px 0 10px; font-size: 14px; font-weight: 650; }
+[data-theme="dark"] .theme-btn .i-moon, [data-theme="light"] .theme-btn .i-sun, [data-theme="sepia"] .theme-btn .i-sun { display: none; }
+.crumb { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 14px; }
+.crumb-level { white-space: nowrap; }
+.crumb-sep { color: var(--line-2); }
+.crumb-title { overflow: hidden; color: var(--ink); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.bar-actions { display: flex; gap: 2px; margin-left: auto; }
+.progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+
+/* ---------- Reading settings ---------- */
+.settings { position: absolute; z-index: 30; top: calc(var(--bar-h) - 2px); right: 10px; width: 312px; padding: 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--pop); box-shadow: var(--shadow); }
+.settings[hidden] { display: none; }
+.settings h2 { margin: 0 0 12px; color: var(--ink); font-size: 15px; font-weight: 750; }
+.set-row + .set-row { margin-top: 14px; }
+.set-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.seg { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--raise); }
+.seg button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 13.5px; cursor: pointer; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--seg-on); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 0 0 1px var(--line-2); }
+.sw { width: 12px; height: 12px; flex: none; border: 1px solid rgba(0, 0, 0, .25); border-radius: 50%; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper button { width: 44px; height: 36px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--seg-on); color: var(--ink); font-weight: 700; cursor: pointer; }
+.stepper button:hover { background: var(--hover); }
+.stepper button:disabled { opacity: .4; cursor: default; }
+.stepper output { flex: 1; color: var(--ink); font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; }
+.set-note { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+
+/* ---------- Page layout ---------- */
+.scroller { position: relative; flex: 1; min-height: 0; overflow-y: auto; container-type: inline-size; container-name: reader; }
+.page { display: grid; grid-template-columns: minmax(0, var(--wide)); justify-content: center; gap: 56px; padding: 44px 40px 96px; }
+.notes { min-width: 0; }
+.loading { color: var(--muted); }
+.toc { display: none; position: sticky; top: 28px; align-self: start; max-height: calc(100dvh - var(--bar-h) - 56px); overflow-y: auto; font-size: 13.5px; }
+.toc-label { margin: 0 0 10px; color: var(--ink); font-size: 13.5px; font-weight: 750; }
+.toc a { display: block; padding: 5px 0 5px 12px; border-left: 2px solid var(--line); color: var(--muted); line-height: 1.4; text-decoration: none; }
+.toc a:hover { color: var(--ink); }
+.toc a.on { border-left-color: var(--accent); color: var(--accent); font-weight: 700; }
+@container reader (min-width: 1040px) {
+  .page { grid-template-columns: minmax(0, var(--wide)) 13.5rem; }
+  .toc:not([hidden]) { display: block; }
+  .toc-inline { display: none; }
+}
+
+/* ---------- Note ---------- */
+.note { font-size: var(--fs); }
+[data-font="serif"] .note { font-family: var(--serif); }
+.note-head { max-width: var(--measure); margin-bottom: 1.5em; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 .9em; color: var(--muted); font: 15px/1.4 var(--sans); }
+.level-chip { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--lv) 12%, var(--bg)); color: color-mix(in srgb, var(--lv) 78%, var(--ink)); font-weight: 700; }
+.level-chip .dot { width: 7px; height: 7px; }
+.note-title { margin: 0; color: var(--ink); font-size: 2.15em; font-weight: 750; line-height: 1.15; letter-spacing: -.012em; text-wrap: balance; outline: none; }
+[data-font="serif"] .note-title { font-weight: 700; letter-spacing: -.008em; }
+.toc-inline { max-width: var(--measure); margin: 0 0 1.8em; border: 1px solid var(--line); border-radius: 10px; font: 15px/1.5 var(--sans); }
+.toc-inline summary { padding: 10px 14px; color: var(--ink); font-weight: 700; cursor: pointer; }
+.toc-inline ol { margin: 0; padding: 0 16px 12px 36px; }
+.toc-inline li { margin: 4px 0; }
+.toc-inline a { color: var(--accent); text-decoration: none; }
+.toc-inline a:hover { text-decoration: underline; }
+
+.note-body { color: var(--body); line-height: 1.6; }
+.note-body > * { max-width: var(--measure); }
+.note-body > .table-wrap, .note-body > .code, .note-body > .diagram { max-width: none; }
+.note-body > :first-child { margin-top: 0; }
+.note-body p { margin: 0 0 1em; }
+.note-body .lead { margin-bottom: 1.3em; color: var(--ink-2); font-size: 1.14em; line-height: 1.55; }
+.note-body h3 { margin: 2.2em 0 .6em; color: var(--ink); font-size: 1.36em; font-weight: 750; line-height: 1.3; scroll-margin-top: 20px; }
+.note-body h4 { margin: 1.8em 0 .5em; color: var(--ink); font-size: 1.1em; font-weight: 700; line-height: 1.35; }
+.note-body ul, .note-body ol { margin: 0 0 1.1em; padding-left: 1.4em; }
+.note-body li { margin: .38em 0; padding-left: .15em; }
+.note-body li::marker { color: var(--muted); }
+.note-body ol > li::marker { font-weight: 700; font-variant-numeric: tabular-nums; }
+.note-body strong { color: var(--ink); font-weight: 700; }
+.note-body a { color: var(--accent); text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent-line); text-underline-offset: .18em; }
+.note-body a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.note-body :not(pre) > code { padding: .1em .35em; border-radius: 5px; background: var(--code-inline); color: var(--ink); font-family: var(--mono); font-size: .86em; overflow-wrap: break-word; }
+.note-body a code { color: inherit; }
+.note-body blockquote { margin: 1.3em 0; padding: .1em 0 .1em 1em; border-left: 3px solid var(--line-2); color: var(--ink-2); }
+.note-body hr { margin: 2.4em 0; border: 0; border-top: 1px solid var(--line); }
+
+/* Tables */
+.table-wrap { margin: 1.4em 0 1.8em; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.note-body table { width: 100%; border-collapse: collapse; font-size: .875em; line-height: 1.5; }
+.note-body th { padding: .75em 1em; background: var(--raise); border-bottom: 1px solid var(--line-2); color: var(--ink); font-weight: 700; text-align: left; vertical-align: bottom; }
+.note-body td { padding: .75em 1em; border-top: 1px solid var(--line); vertical-align: top; }
+.note-body tbody tr:first-child td { border-top: 0; }
+.note-body tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--raise) 50%, var(--bg)); }
+.note-body td:first-child { color: var(--ink); font-weight: 650; }
+
+/* Code */
+.code { margin: 1.3em 0 1.7em; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--code-bg); }
+.code-bar { display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 6px 0 14px; border-bottom: 1px solid var(--line); color: var(--muted); font: 650 13px var(--sans); }
+.copy { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: 650 13px var(--sans); cursor: pointer; }
+.copy:hover { background: var(--hover); color: var(--ink); }
+.copy svg { width: 15px; height: 15px; }
+.copy.done { color: var(--c-tip); }
+.code pre { margin: 0; padding: 14px 16px 16px; overflow-x: auto; color: var(--ink); font: 400 .84em/1.6 var(--mono); tab-size: 4; }
+.code pre code { font: inherit; }
+.hljs-keyword, .hljs-doctag, .hljs-selector-tag, .hljs-name, .hljs-tag { color: var(--hl-kw); }
+.hljs-string, .hljs-regexp { color: var(--hl-str); }
+.hljs-number, .hljs-literal, .hljs-attr, .hljs-attribute, .hljs-property { color: var(--hl-num); }
+.hljs-title, .hljs-title.function_, .hljs-section { color: var(--hl-fn); }
+.hljs-built_in, .hljs-type, .hljs-title.class_, .hljs-variable, .hljs-template-variable { color: var(--hl-type); }
+.hljs-comment, .hljs-quote { color: var(--hl-com); }
+.hljs-meta, .hljs-symbol, .hljs-bullet { color: var(--hl-meta); }
+.hljs-strong { font-weight: 700; }
+
+/* Callouts */
+.callout { --c: var(--c-note); margin: 1.4em 0 1.7em; padding: .8em 1.1em .15em 1em; border-left: 4px solid var(--c); border-radius: 4px 10px 10px 4px; background: color-mix(in srgb, var(--c) 8%, var(--bg)); }
+.callout.tip { --c: var(--c-tip); }
+.callout.important { --c: var(--c-important); }
+.callout.warning { --c: var(--c-warning); }
+.callout.caution { --c: var(--c-caution); }
+.callout-title { display: flex; align-items: center; gap: 8px; margin-bottom: .35em; color: color-mix(in srgb, var(--c) 80%, var(--ink)); font: 750 15px/1.4 var(--sans); }
+.callout-title svg { width: 18px; height: 18px; flex: none; }
+.callout p, .callout ul, .callout ol { margin: 0 0 .8em; }
+
+/* Checklists */
+.note-body ul:has(> li.task) { padding-left: 0; list-style: none; }
+.note-body li.task { display: flex; align-items: flex-start; gap: .7em; padding-left: 0; }
+.note-body li.task .task-text { flex: 1; min-width: 0; }
+.note-body li.task input { -webkit-appearance: none; appearance: none; flex: none; width: 1.1em; height: 1.1em; margin: .25em 0 0; border: 2px solid var(--line-2); border-radius: 4px; background: var(--bg); cursor: pointer; }
+.note-body li.task input:hover { border-color: var(--accent); }
+.note-body li.task input:checked { border-color: var(--accent); background: var(--accent) var(--tick) center / 85% no-repeat; }
+.note-body li.task:has(input:checked) .task-text { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-2); }
+
+/* Details */
+.note-body details { margin: 1.3em 0; padding: 0 1em; border: 1px solid var(--line); border-radius: 10px; }
+.note-body summary { padding: .7em 0; color: var(--ink); font-weight: 700; cursor: pointer; }
+.note-body details[open] { padding-bottom: .4em; }
+
+/* Diagrams */
+.diagram { position: relative; min-height: 120px; margin: 1.4em 0 1.9em; padding: 20px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-align: center; }
+.diagram-svg svg { max-width: 100%; height: auto; }
+.diagram-svg .node rect { rx: 8px; ry: 8px; }
+[data-theme="light"] .diagram-svg .eventWrapper, [data-theme="sepia"] .diagram-svg .eventWrapper { filter: none !important; }
+.diagram-src { display: none; margin: 0; color: var(--muted); font: .8em/1.6 var(--mono); text-align: left; white-space: pre; }
+.diagram:not(.ready):not(.offline):not(.failed)::before { content: "Drawing diagram…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font: 14px var(--sans); }
+.diagram.offline .diagram-src, .diagram.failed .diagram-src { display: block; }
+.diagram.offline::before, .diagram.failed::before { display: block; margin-bottom: 10px; color: var(--muted); font: 14px var(--sans); text-align: left; }
+.diagram.offline::before { content: "Connect to the internet to draw this diagram. Its source is below."; }
+.diagram.failed::before { content: "This diagram couldn't be drawn. Its source is below."; }
+
+/* Plain-text fallback when the formatter can't load */
+.raw-note { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--c-warning) 10%, var(--bg)); color: var(--ink-2); font: 15px/1.5 var(--sans); }
+.note-body pre.raw { max-width: none; margin: 0; color: var(--body); font: .85em/1.6 var(--mono); white-space: pre-wrap; }
+
+/* Previous and next */
+.note-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: var(--measure); margin-top: 3.5em; padding-top: 1.6em; border-top: 1px solid var(--line); }
+.nav-card { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; font-family: var(--sans); text-decoration: none; }
+.nav-card small { color: var(--muted); font-size: 13px; }
+.nav-card span { color: var(--accent); font-size: 15.5px; font-weight: 700; line-height: 1.35; }
+.nav-card:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.nav-card.next { grid-column: 2; text-align: right; }
+
+::highlight(hit) { background-color: var(--mark); color: inherit; }
+
+/* ---------- Small screens: the sidebar becomes a drawer ---------- */
+.scrim { display: none; }
+@media (max-width: 1024px) {
+  .app, body.focus .app { grid-template-columns: minmax(0, 1fr); }
+  .side, body.focus .side { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: min(88vw, 330px); visibility: hidden; transform: translateX(-102%); transition: transform .2s ease, visibility 0s .2s; box-shadow: var(--shadow); }
+  body.drawer .side { visibility: visible; transform: none; transition: transform .2s ease; }
+  body.drawer .scrim { position: fixed; z-index: 35; inset: 0; display: block; background: rgba(10, 12, 16, .4); }
+}
+@media (max-width: 640px) {
+  .page { padding: 26px 18px 72px; }
+  .note-title { font-size: 1.85em; }
+  .note-body .lead { font-size: 1.06em; }
+  .code pre { font-size: .8em; }
+  .crumb-level, .crumb-sep { display: none; }
+  .search kbd { display: none; }
+  .note-foot { grid-template-columns: 1fr; }
+  .nav-card.next { grid-column: 1; }
+  .settings { right: 8px; left: 8px; width: auto; }
+  .theme-label { display: none; }
+  .theme-btn { padding: 0 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+@media print {
+  :root, [data-theme] { --bg: #fff; --ink: #111; --body: #222; --ink-2: #333; --muted: #555; --line: #ddd; --line-2: #bbb; --raise: #f5f5f5; --code-bg: #f6f6f6; --code-inline: #f0f0f0; color-scheme: light; }
+  .side, .bar, .toc, .toc-inline, .note-foot, .copy, .scrim { display: none !important; }
+  .app { display: block; height: auto; }
+  .main, .scroller { display: block; overflow: visible; }
+  .page { display: block; padding: 0; }
+  .code pre { white-space: pre-wrap; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#scroller">Skip to the note</a>
+<div class="app">
+
+  <aside class="side" id="side" aria-label="Notes">
+    <div class="side-head">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect class="logo-bg" x="3" y="3" width="26" height="26" rx="8"/><path class="logo-ln" d="M10 12h12M10 16h12M10 20h8" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div><span class="brand-name">ClickHouse Notes</span><span class="brand-sub" id="brandSub">From basics to VP</span></div>
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <span class="sr-only">Search notes</span>
+        <input id="search" type="search" placeholder="Search notes" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+    </div>
+    <nav class="nav" id="nav" aria-label="All notes"></nav>
+    <p class="side-foot">Written for ClickHouse 26.x, December 2026.</p>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main" id="main">
+    <div class="bar">
+      <button class="icon-btn" id="menuBtn" type="button" aria-controls="side" aria-label="Hide the notes list" title="Hide the notes list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>
+      </button>
+      <div class="crumb" aria-hidden="true"><i class="dot"></i><span class="crumb-level" id="crumbLevel"></span><span class="crumb-sep">/</span><span class="crumb-title" id="crumbTitle"></span></div>
+      <div class="bar-actions">
+        <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+          <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+          <span class="theme-label">Dark</span>
+        </button>
+        <button class="icon-btn aa" id="aaBtn" type="button" aria-expanded="false" aria-controls="settings" title="Reading settings">Aa<span class="sr-only"> reading settings</span></button>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <section class="settings" id="settings" role="dialog" aria-label="Reading settings" hidden>
+      <h2>Reading settings</h2>
+      <div class="set-row">
+        <span class="set-label" id="lblTheme">Theme</span>
+        <div class="seg" role="group" aria-labelledby="lblTheme" data-pref="theme">
+          <button type="button" data-value="auto"><span class="sw" style="background: linear-gradient(135deg, #FFFFFF 50%, #111418 50%)"></span>Auto</button>
+          <button type="button" data-value="light"><span class="sw" style="background: #FFFFFF"></span>Light</button>
+          <button type="button" data-value="sepia"><span class="sw" style="background: #F7F0E2"></span>Sepia</button>
+          <button type="button" data-value="dark"><span class="sw" style="background: #111418"></span>Dark</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <span class="set-label" id="lblSize">Text size</span>
+        <div class="stepper" role="group" aria-labelledby="lblSize">
+          <button type="button" id="sizeDown" aria-label="Smaller text">A−</button>
+          <output id="sizeOut" aria-live="polite">18 px</output>
+          <button type="button" id="sizeUp" aria-label="Larger text">A+</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <span class="set-label" id="lblFont">Font</span>
+        <div class="seg" role="group" aria-labelledby="lblFont" data-pref="font">
+          <button type="button" data-value="sans">Sans</button>
+          <button type="button" data-value="serif" style="font-family: var(--serif)">Serif</button>
+        </div>
+      </div>
+      <p class="set-note">Auto follows your device's light or dark setting. Your choices are saved in this browser.</p>
+    </section>
+
+    <div class="scroller" id="scroller" tabindex="-1">
+      <div class="page">
+        <div class="notes" id="notes"><p class="loading">Opening your notes…</p></div>
+        <nav class="toc" id="toc" aria-label="On this page" hidden></nav>
+      </div>
+    </div>
+  </main>
+</div>
+<noscript><p style="padding:24px;font-family:system-ui">Turn on JavaScript to read these notes.</p></noscript>
+
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" onload="window.__hljsReady && window.__hljsReady()"></script>
+<script type="module">
+const MARKED_URL = 'https://cdn.jsdelivr.net/npm/marked@15/lib/marked.esm.js'
+const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'
+const UPDATED = '4 December 2026'
+const UI_FONT = '"Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif'
+const SIZES = [16, 18, 20, 22]
+const THEME_BG = { light: '#FFFFFF', sepia: '#F7F0E2', dark: '#111418' }
+const LEVELS = [
+  { id: 'start', name: 'Start here' }, { id: 'basics', name: 'Basics' }, { id: 'engineer', name: 'Engineer' },
+  { id: 'senior', name: 'Senior and Staff' }, { id: 'architect', name: 'Architect' }, { id: 'vp', name: 'VP' },
+  { id: 'appendix', name: 'Appendix' },
+]
+const LEVEL_NAME = Object.fromEntries(LEVELS.map(l => [l.id, l.name]))
+const LEVEL_OF = [[/Level 1/, 'basics'], [/Level 2/, 'engineer'], [/Level 3/, 'senior'], [/Level 4/, 'architect'], [/Level 5/, 'vp'], [/Appendix/, 'appendix']]
+const LANG = { sql: 'SQL', js: 'JavaScript', go: 'Go', bash: 'Terminal', text: 'Text', csv: 'CSV' }
+const PREVIEW = {
+  25: 'Commands, table operations, health checks and the settings you’ll type often.',
+  26: 'Every term in this handbook, explained in one line.',
+  27: 'Official docs, client libraries, Cloud pages and release notes.',
+}
+const CALLOUT = { NOTE: 'Note', TIP: 'Tip', IMPORTANT: 'Important', WARNING: 'Warning', CAUTION: 'Caution' }
+const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const ICON = {
+  copy: icon('<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>'),
+  chev: '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>',
+  note: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>'),
+  tip: icon('<path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),
+  important: icon('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-5 4.5V16h.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M12 6.8v4.4M12 13.6v.1"/>'),
+  warning: icon('<path d="M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.2M12 16.6v.1"/>'),
+  caution: icon('<path d="M8.3 2.5h7.4l5.3 5.3v7.4l-5.3 5.3H8.3L3 15.2V7.8z"/><path d="M12 7.5v5M12 15.8v.1"/>'),
+}
+// Diagram colours per theme (Mermaid "base" theme). Timeline sections run blue, violet, amber.
+const timelineColors = (fills, label, lines) => Object.fromEntries(Array.from({ length: 12 }, (_, i) => [
+  [`cScale${i}`, fills[i % 3]], [`cScaleLabel${i}`, label], [`cScaleInv${i}`, lines[i % 3]],
+]).flat())
+const quadrantColors = (fills, text, point, axis, border) => ({
+  quadrant1Fill: fills[0], quadrant2Fill: fills[1], quadrant3Fill: fills[2], quadrant4Fill: fills[3],
+  quadrant1TextFill: text, quadrant2TextFill: text, quadrant3TextFill: text, quadrant4TextFill: text,
+  quadrantPointFill: point, quadrantPointTextFill: axis, quadrantXAxisTextFill: axis, quadrantYAxisTextFill: axis,
+  quadrantInternalBorderStrokeFill: border, quadrantExternalBorderStrokeFill: border, quadrantTitleFill: text,
+})
+const DIAGRAM = {
+  light: {
+    darkMode: false, background: '#FFFFFF', textColor: '#2B2F36', lineColor: '#8C939D',
+    primaryColor: '#F6F8FA', primaryTextColor: '#17191C', primaryBorderColor: '#C9D0D8',
+    secondaryColor: '#EEF2F7', secondaryTextColor: '#17191C', secondaryBorderColor: '#C9D0D8',
+    tertiaryColor: '#FAFBFC', tertiaryTextColor: '#17191C', tertiaryBorderColor: '#C9D0D8',
+    edgeLabelBackground: '#FFFFFF', clusterBkg: '#FAFBFC', clusterBorder: '#D0D7DE', titleColor: '#17191C',
+    ...timelineColors(['#DCE8FB', '#EAE2FB', '#FBEFC9'], '#17191C', ['#1F5FCC', '#7C4DDB', '#A87400']),
+    ...quadrantColors(['#E8F0FC', '#F6F8FA', '#FBFCFD', '#F1F4F8'], '#17191C', '#1F5FCC', '#5F6672', '#CFD4DB'),
+  },
+  sepia: {
+    darkMode: false, background: '#F7F0E2', textColor: '#3A3127', lineColor: '#8C7D66',
+    primaryColor: '#F0E6D2', primaryTextColor: '#2A241C', primaryBorderColor: '#D2C3A6',
+    secondaryColor: '#EADFC8', secondaryTextColor: '#2A241C', secondaryBorderColor: '#D2C3A6',
+    tertiaryColor: '#F3EAD8', tertiaryTextColor: '#2A241C', tertiaryBorderColor: '#D2C3A6',
+    edgeLabelBackground: '#F7F0E2', clusterBkg: '#F3EAD8', clusterBorder: '#D2C3A6', titleColor: '#2A241C',
+    ...timelineColors(['#DCE3EC', '#E6DDEC', '#F1E2B6'], '#2A241C', ['#1E5AA8', '#6A45B0', '#855E00']),
+    ...quadrantColors(['#E0E5EA', '#F0E6D2', '#F5EDDD', '#EBE0CA'], '#2A241C', '#1E5AA8', '#6A5D4C', '#D2C3A6'),
+  },
+  dark: {
+    darkMode: true, background: '#111418', textColor: '#CAD1DA', lineColor: '#8C96A4',
+    primaryColor: '#1A1F27', primaryTextColor: '#E8ECF1', primaryBorderColor: '#3A4350',
+    secondaryColor: '#202631', secondaryTextColor: '#E8ECF1', secondaryBorderColor: '#3A4350',
+    tertiaryColor: '#161A20', tertiaryTextColor: '#E8ECF1', tertiaryBorderColor: '#3A4350',
+    edgeLabelBackground: '#111418', clusterBkg: '#151920', clusterBorder: '#3A4350', titleColor: '#E8ECF1',
+    ...timelineColors(['#18294A', '#2A2348', '#3A3119'], '#E8ECF1', ['#7CB4FF', '#C3A4FF', '#E6C36A']),
+    ...quadrantColors(['#172843', '#191E25', '#151920', '#1C2129'], '#E8ECF1', '#7CB4FF', '#9AA4B2', '#3A4350'),
+  },
+}
+
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s))
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escAttr = s => esc(s).replace(/"/g, '&quot;')
+const decode = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+const plain = s => decode(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()
+// Same slug rules GitHub uses, so the handbook's internal links keep working.
+const slug = s => s.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v) } catch { return d } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} },
+}
+
+/* ---------- 1. Split the handbook (Markdown blocks at the end of this file) into notes ---------- */
+function splitHandbook(md) {
+  const intro = [], sections = []
+  let level = 'start', cur = null, fence = false
+  for (const line of md.replace(/\r\n?/g, '\n').split('\n')) {
+    if (line.trim().startsWith('```')) fence = !fence
+    if (!fence) {
+      const h1 = /^# (.+)$/.exec(line)
+      if (h1) {
+        const hit = LEVEL_OF.find(([re]) => re.test(h1[1]))
+        if (hit) { level = hit[1]; cur = null }
+        continue
+      }
+      const h2 = /^## (.+)$/.exec(line)
+      if (h2) {
+        const title = h2[1].trim()
+        cur = /table of contents/i.test(title) ? { lines: [] } : { title, level, lines: [] }
+        if (cur.title) sections.push(cur)
+        continue
+      }
+    }
+    ;(cur ? cur.lines : intro).push(line)
+  }
+  const tidy = ls => {
+    while (ls.length && /^\s*(---)?\s*$/.test(ls.at(-1))) ls.pop()
+    while (ls.length && !ls[0].trim()) ls.shift()
+    return ls
+  }
+  // The intro (tagline, facts table, note) becomes the end of the first note.
+  const introMd = tidy(intro.filter(l => l.trim() !== '---'))
+    .map(l => /^> \*\*/.test(l) ? l.slice(2) : l)
+    .map(l => {
+      const row = /^\| \*\*(.+?)\*\* \| (.+) \|$/.exec(l)
+      if (row) return `- **${row[1]}:** ${row[2]}`
+      return /^\|\s*\|\s*\|$|^\|---\|---\|$/.test(l) ? null : l
+    })
+    .filter(l => l !== null)
+    .join('\n')
+  if (sections.length) sections[0].lines.push('', '### About this handbook', '', introMd)
+  return sections.map(s => {
+    const m = /^(\d+)\.\s+(.*)$/.exec(s.title)
+    return { id: slug(s.title), level: s.level, num: m ? Number(m[1]) : '', title: m ? m[2] : s.title, md: tidy(s.lines).join('\n') }
+  })
+}
+
+/* ---------- 2. Markdown → HTML ---------- */
+function makeRenderer({ Marked }) {
+  let noteId = '', heads = []
+  const used = new Set()
+  const md = new Marked({ gfm: true })
+  md.use({
+    renderer: {
+      heading({ tokens, depth }) {
+        const inner = this.parser.parseInline(tokens)
+        const text = decode(inner.replace(/<[^>]+>/g, '')).trim()
+        let id = `${noteId}__${slug(text).replace(/^-+|-+$/g, '')}`
+        while (used.has(id)) id += '-2'
+        used.add(id)
+        if (depth === 3) heads.push({ id, text })
+        return `<h${depth} id="${id}">${inner}</h${depth}>\n`
+      },
+      code({ text, lang }) {
+        const l = (lang || '').trim().split(/\s+/)[0]
+        if (l === 'mermaid') return `<figure class="diagram"><pre class="diagram-src">${esc(text)}</pre></figure>\n`
+        const cls = l ? ` class="language-${l === 'text' ? 'plaintext' : l}"` : ''
+        return `<div class="code"><div class="code-bar"><span>${LANG[l] || 'Code'}</span><button class="copy" type="button" aria-label="Copy code">${ICON.copy}<span>Copy</span></button></div><pre><code${cls}>${esc(text)}</code></pre></div>\n`
+      },
+      link({ href, title, tokens }) {
+        const inner = this.parser.parseInline(tokens)
+        const ext = /^https?:\/\//i.test(href)
+        return `<a href="${escAttr(href)}"${title ? ` title="${escAttr(title)}"` : ''}${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>`
+      },
+    },
+  })
+  const post = html => html
+    // GitHub-style callouts: > [!TIP]
+    .replace(/<blockquote>\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*([\s\S]*?)<\/blockquote>/g, (m, type, rest) =>
+      `<div class="callout ${type.toLowerCase()}"><div class="callout-title">${ICON[type.toLowerCase()]}<span>${CALLOUT[type]}</span></div>${('<p>' + rest).replace(/^<p>\s*<\/p>\s*/, '')}</div>`)
+    // Tables scroll sideways on small screens
+    .replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>')
+    // Tickable checklists; the text gets its own span so inline code doesn't split the line
+    .replace(/<li>\s*<input (checked="" )?disabled="" type="checkbox">([\s\S]*?)<\/li>/g, (m, checked, text) =>
+      `<li class="task"><input type="checkbox"${checked ? ' checked' : ''} aria-label="${escAttr(plain(text))}"><span class="task-text">${text.trim()}</span></li>`)
+    // The first paragraph is the note's summary, so it reads as a lead
+    .replace(/^\s*<p>/, '<p class="lead">')
+  return (id, src) => { noteId = id; heads = []; return { html: post(md.parse(src)), heads } }
+}
+
+/* ---------- 3. One <article> per note ---------- */
+function buildNotes(sections, render) {
+  return sections.map((s, i) => {
+    const out = render
+      ? render(s.id, s.md)
+      : { html: `<p class="raw-note">Formatting loads from the internet, so this note is shown as plain text for now.</p><pre class="raw">${esc(s.md)}</pre>`, heads: [] }
+    const firstP = render ? /<p[^>]*>([\s\S]*?)<\/p>/.exec(out.html) : null
+    let preview = PREVIEW[s.num] ?? (firstP ? plain(firstP[1]) : rawPreview(s.md))
+    if (preview.length > 150) preview = preview.slice(0, 150).replace(/\s+\S*$/, '') + '…'
+    const words = decode(out.html.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length
+    const inlineToc = out.heads.length > 1
+      ? `<details class="toc-inline"><summary>In this note</summary><ol>${out.heads.map(h => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join('')}</ol></details>`
+      : ''
+    const el = document.createElement('article')
+    el.className = 'note'
+    el.id = s.id
+    el.hidden = true
+    el.style.setProperty('--lv', `var(--lv-${s.level})`)
+    el.innerHTML = `<header class="note-head"><div class="meta"><span class="level-chip"><i class="dot"></i>${LEVEL_NAME[s.level]}</span>`
+      + (s.num !== '' && s.num !== 0 ? `<span>Section ${s.num}</span>` : '')
+      + `<span>${Math.max(1, Math.round(words / 220))} min read</span><span>Updated ${UPDATED}</span></div>`
+      + `<h1 class="note-title" tabindex="-1">${esc(s.title)}</h1></header>${inlineToc}`
+      + `<div class="note-body">${out.html}</div><footer class="note-foot"></footer>`
+    // Search covers the note's words, not diagram source code; blocks are kept apart by spaces.
+    const body = $('.note-body', el).cloneNode(true)
+    $$('.diagram', body).forEach(d => d.remove())
+    $$('p, li, td, th, h3, h4, pre, summary', body).forEach(b => b.append(' '))
+    const text = (s.title + ' ' + body.textContent).replace(/\s+/g, ' ')
+    return { el, i, id: s.id, level: s.level, num: s.num, title: s.title, heads: out.heads, preview, text, lower: text.toLowerCase() }
+  })
+}
+function rawPreview(md) {
+  const line = md.split('\n').find(l => l.trim() && !/^\s*([#|>`!-]|\d+\.)/.test(l)) || ''
+  return line.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').trim()
+}
+
+/* ---------- 4. The app ---------- */
+const root = document.documentElement
+const wide = matchMedia('(min-width: 1025px)')
+const darkMq = matchMedia('(prefers-color-scheme: dark)')
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const nav = $('#nav'), search = $('#search'), scroller = $('#scroller'), notesEl = $('#notes'), toc = $('#toc')
+const main = $('#main'), menuBtn = $('#menuBtn'), progress = $('#progress'), settings = $('#settings'), aaBtn = $('#aaBtn'), themeBtn = $('#themeBtn')
+
+const sections = splitHandbook($$('script.handbook').map(s => s.textContent).join('\n'))
+let lib = null
+try {
+  lib = await Promise.race([import(MARKED_URL), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 9000))])
+} catch (err) {
+  console.warn('Markdown formatter unavailable; showing plain text', err)
+}
+const notes = buildNotes(sections, lib ? makeRenderer(lib) : null)
+notesEl.replaceChildren(...notes.map(n => n.el))
+const byId = new Map(notes.map(n => [n.id, n]))
+const state = { query: '', active: null, collapsed: new Set(store.get('chr:collapsed', [])) }
+$('#brandSub').textContent = `${notes.length} notes, basics to VP`
+search.placeholder = `Search ${notes.length} notes`
+
+/* sidebar: notes grouped by level, or search results */
+function renderNav() {
+  if (state.query) return renderResults()
+  nav.innerHTML = LEVELS.map(l => {
+    const items = notes.filter(n => n.level === l.id)
+    if (!items.length) return ''
+    const open = !state.collapsed.has(l.id)
+    return `<section class="group" data-level="${l.id}" data-open="${open}" style="--lv: var(--lv-${l.id})">`
+      + `<button class="group-btn" type="button" aria-expanded="${open}">${ICON.chev}<i class="dot"></i><span>${l.name}</span><span class="count">${items.length}</span></button>`
+      + `<ul>${items.map(n => `<li><a class="item" href="#${n.id}" data-id="${n.id}"${n.id === state.active ? ' aria-current="page"' : ''}><span class="n">${n.num}</span><span>${esc(n.title)}</span></a></li>`).join('')}</ul></section>`
+  }).join('')
+}
+function snippet(n, q) {
+  const start0 = n.title.length + 1
+  const i = n.lower.indexOf(q, start0)
+  if (i < 0) return esc(n.preview)
+  const start = Math.max(start0, i - 40)
+  return (start > start0 ? '…' : '') + esc(n.text.slice(start, i)) + '<mark>' + esc(n.text.slice(i, i + q.length)) + '</mark>' + esc(n.text.slice(i + q.length, i + q.length + 110))
+}
+function renderResults() {
+  const q = state.query
+  const hits = notes.filter(n => n.lower.includes(q))
+  if (!hits.length) {
+    nav.innerHTML = `<p class="empty">No notes match “${esc(search.value.trim())}”. Try a shorter word.</p>`
+    return
+  }
+  nav.innerHTML = `<p class="results-count">${hits.length === 1 ? '1 note' : `${hits.length} notes`} match</p><ul class="results">`
+    + hits.map((n, i) => `<li><a class="result${i === 0 ? ' sel' : ''}" href="#${n.id}" data-id="${n.id}"><span class="t">${n.num !== '' ? n.num + '. ' : ''}${esc(n.title)}</span><span class="s">${snippet(n, q)}</span></a></li>`).join('')
+    + '</ul>'
+}
+nav.addEventListener('click', e => {
+  const g = e.target.closest('.group-btn')
+  if (g) {
+    const sec = g.closest('.group')
+    const open = sec.dataset.open !== 'true'
+    sec.dataset.open = String(open)
+    g.setAttribute('aria-expanded', String(open))
+    open ? state.collapsed.delete(sec.dataset.level) : state.collapsed.add(sec.dataset.level)
+    store.set('chr:collapsed', [...state.collapsed])
+    return
+  }
+  const a = e.target.closest('a[data-id]')
+  if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+    e.preventDefault()
+    openNote(a.dataset.id, { focus: true })
+  }
+})
+
+/* opening a note */
+function openNote(id, opts = {}) {
+  const n = byId.get(id)
+  if (!n) return
+  if (state.active && state.active !== id) byId.get(state.active).el.hidden = true
+  n.el.hidden = false
+  state.active = id
+  $$('[aria-current="page"]', nav).forEach(a => a.removeAttribute('aria-current'))
+  const group = $(`.group[data-level="${n.level}"]`, nav)
+  if (group && group.dataset.open === 'false') group.querySelector('.group-btn').click()
+  const item = $(`.item[data-id="${CSS.escape(id)}"]`, nav)
+  if (item) {
+    item.setAttribute('aria-current', 'page')
+    item.scrollIntoView({ block: 'nearest' })
+  }
+  main.style.setProperty('--lv', `var(--lv-${n.level})`)
+  $('#crumbLevel').textContent = LEVEL_NAME[n.level]
+  $('#crumbTitle').textContent = n.title
+  buildToc(n)
+  enhance(n)
+  renderDiagrams(n.el)
+  document.title = `${n.title} | ClickHouse Notes`
+  if (opts.push !== false && location.hash !== '#' + id) history.pushState(null, '', '#' + id)
+  const anchor = opts.anchor && document.getElementById(opts.anchor)
+  if (anchor) anchor.scrollIntoView({ block: 'start' })
+  else scroller.scrollTop = 0
+  highlightHits(!anchor)
+  updateChrome()
+  setDrawer(false)
+  if (opts.focus) $('.note-title', n.el).focus({ preventScroll: true })
+}
+function enhance(n) {
+  highlightCode(n)
+  if (n.enhanced) return
+  n.enhanced = true
+  // Ticks are remembered in this browser.
+  const key = 'chnotes:tasks:' + n.id
+  const saved = store.get(key, [])
+  const boxes = $$('li.task input[type="checkbox"]', n.el)
+  boxes.forEach((box, i) => {
+    if (typeof saved[i] === 'boolean') box.checked = saved[i]
+    box.addEventListener('change', () => store.set(key, boxes.map(b => b.checked)))
+  })
+  const prev = notes[n.i - 1], next = notes[n.i + 1]
+  $('.note-foot', n.el).replaceChildren(...[prev && navCard(prev, 'prev'), next && navCard(next, 'next')].filter(Boolean))
+}
+function navCard(t, dir) {
+  const a = document.createElement('a')
+  a.className = 'nav-card ' + dir
+  a.href = '#' + t.id
+  const s = document.createElement('small')
+  s.textContent = dir === 'prev' ? 'Previous note' : 'Next note'
+  const b = document.createElement('span')
+  b.textContent = t.title
+  a.append(s, b)
+  return a
+}
+
+/* "On this page" outline and reading progress */
+function buildToc(n) {
+  toc.hidden = n.heads.length < 2
+  toc.innerHTML = toc.hidden ? '' : '<p class="toc-label">On this page</p>' + n.heads.map(h => `<a href="#${h.id}" data-id="${h.id}">${esc(h.text)}</a>`).join('')
+}
+let ticking = false
+function updateChrome() {
+  ticking = false
+  const max = scroller.scrollHeight - scroller.clientHeight
+  progress.style.transform = `scaleX(${max > 0 ? Math.min(1, scroller.scrollTop / max) : 0})`
+  const n = state.active && byId.get(state.active)
+  if (!n || toc.hidden || !toc.offsetParent) return
+  const line = scroller.getBoundingClientRect().top + 110
+  let cur = null
+  for (const h of n.heads) {
+    const el = document.getElementById(h.id)
+    if (el && el.getBoundingClientRect().top <= line) cur = h.id
+    else break
+  }
+  if (max > 0 && scroller.scrollTop >= max - 4) cur = n.heads.at(-1).id
+  $$('a', toc).forEach(a => a.classList.toggle('on', a.dataset.id === cur))
+}
+scroller.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(updateChrome) } }, { passive: true })
+new ResizeObserver(() => updateChrome()).observe(scroller)
+
+/* code: highlighting and copy */
+function highlightCode(n) {
+  if (!window.hljs || n.highlighted) return
+  n.highlighted = true
+  window.hljs.configure({ ignoreUnescapedHTML: true })
+  $$('pre code[class*="language-"]', n.el).forEach(c => { try { window.hljs.highlightElement(c) } catch {} })
+}
+window.__hljsReady = () => { if (state.active) highlightCode(byId.get(state.active)) }
+if (window.hljs) window.__hljsReady()
+
+async function copyCode(btn) {
+  const code = $('code', btn.closest('.code')).textContent
+  try {
+    await navigator.clipboard.writeText(code)
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = code
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.append(ta)
+    ta.select()
+    try { document.execCommand('copy') } catch {}
+    ta.remove()
+  }
+  const label = $('span', btn)
+  btn.classList.add('done')
+  label.textContent = 'Copied'
+  setTimeout(() => { btn.classList.remove('done'); label.textContent = 'Copy' }, 1600)
+}
+
+/* links inside notes and the outline */
+scroller.addEventListener('click', e => {
+  const copy = e.target.closest('button.copy')
+  if (copy) { copyCode(copy); return }
+  const a = e.target.closest('a[href^="#"]')
+  if (!a) return
+  const target = decodeURIComponent(a.getAttribute('href').slice(1))
+  const noteId = target.split('__')[0]
+  if (byId.has(noteId) && noteId !== state.active) {
+    e.preventDefault()
+    openNote(noteId, { anchor: target.includes('__') ? target : null })
+    return
+  }
+  const el = document.getElementById(target)
+  if (el) {
+    e.preventDefault()
+    el.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' })
+    history.replaceState(null, '', '#' + target)
+  }
+})
+
+/* diagrams (Mermaid, loaded on first use) */
+let mermaidLoad = null
+let diagramId = 0
+let diagramQueue = Promise.resolve()
+const renderDiagrams = el => (diagramQueue = diagramQueue.then(() => drawDiagrams(el)).catch(() => {}))
+async function drawDiagrams(el) {
+  const theme = root.dataset.theme
+  const todo = $$('figure.diagram', el).filter(f => f.dataset.theme !== theme)
+  if (!todo.length) return
+  let mermaid
+  try {
+    mermaid = await (mermaidLoad ??= import(MERMAID_URL).then(m => m.default))
+  } catch {
+    mermaidLoad = null
+    todo.forEach(f => f.classList.add('offline'))
+    return
+  }
+  try { await document.fonts.ready } catch {}
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: 'base',
+    fontFamily: UI_FONT,
+    themeVariables: { fontFamily: UI_FONT, fontSize: '15px', ...(DIAGRAM[theme] || DIAGRAM.light) },
+    quadrantChart: { pointRadius: 6 },
+  })
+  for (const f of todo) {
+    try {
+      const { svg } = await mermaid.render('diagram-' + (++diagramId), $('.diagram-src', f).textContent)
+      let out = $('.diagram-svg', f)
+      if (!out) { out = document.createElement('div'); out.className = 'diagram-svg'; f.append(out) }
+      out.innerHTML = svg
+      f.dataset.theme = theme
+      f.classList.remove('offline', 'failed')
+      f.classList.add('ready')
+    } catch (err) {
+      f.classList.add('failed')
+      console.warn('Diagram could not be drawn', err)
+    }
+  }
+}
+
+/* search */
+function highlightHits(scrollToFirst) {
+  if (!('highlights' in CSS)) return
+  CSS.highlights.delete('hit')
+  const q = state.query
+  if (!q || !state.active) return
+  const body = $('.note-body', byId.get(state.active).el)
+  const ranges = []
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node && ranges.length < 400; node = walker.nextNode()) {
+    if (node.parentElement.closest('.diagram')) continue
+    const t = node.nodeValue.toLowerCase()
+    for (let i = t.indexOf(q); i !== -1 && ranges.length < 400; i = t.indexOf(q, i + q.length)) {
+      const r = new Range()
+      r.setStart(node, i)
+      r.setEnd(node, i + q.length)
+      ranges.push(r)
+    }
+  }
+  if (!ranges.length) return
+  CSS.highlights.set('hit', new Highlight(...ranges))
+  if (scrollToFirst) ranges[0].startContainer.parentElement.scrollIntoView({ block: 'center' })
+}
+let searchTimer
+search.addEventListener('input', () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    state.query = search.value.trim().toLowerCase()
+    renderNav()
+    nav.scrollTop = 0
+    highlightHits(false)
+  }, 90)
+})
+search.addEventListener('keydown', e => {
+  const results = $$('.result', nav)
+  if (!results.length) return
+  let i = results.findIndex(r => r.classList.contains('sel'))
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    i = Math.min(results.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)))
+    results.forEach((r, j) => r.classList.toggle('sel', j === i))
+    results[i].scrollIntoView({ block: 'nearest' })
+  } else if (e.key === 'Enter' && i >= 0) {
+    e.preventDefault()
+    openNote(results[i].dataset.id)
+  }
+})
+
+/* sidebar: hide it on big screens, slide it in on small ones */
+function setDrawer(open) {
+  if (wide.matches) return
+  document.body.classList.toggle('drawer', open)
+  main.inert = open
+  menuBtn.setAttribute('aria-expanded', String(open))
+  if (open) search.focus()
+}
+function syncMenuButton() {
+  const label = wide.matches
+    ? (document.body.classList.contains('focus') ? 'Show the notes list' : 'Hide the notes list')
+    : 'Open the notes list'
+  menuBtn.setAttribute('aria-label', label)
+  menuBtn.title = label
+  if (wide.matches) { main.inert = false; document.body.classList.remove('drawer'); menuBtn.removeAttribute('aria-expanded') }
+}
+menuBtn.addEventListener('click', () => {
+  if (wide.matches) {
+    const focus = !document.body.classList.contains('focus')
+    document.body.classList.toggle('focus', focus)
+    store.set('chr:focus', focus)
+    syncMenuButton()
+  } else setDrawer(!document.body.classList.contains('drawer'))
+})
+$('#scrim').addEventListener('click', () => setDrawer(false))
+wide.addEventListener('change', syncMenuButton)
+if (store.get('chr:focus', false)) document.body.classList.add('focus')
+syncMenuButton()
+
+/* reading settings: theme, text size, font */
+const prefs = { theme: store.get('chr:theme', 'auto'), size: store.get('chr:size', 18), font: store.get('chr:font', 'sans') }
+if (!['auto', 'light', 'sepia', 'dark'].includes(prefs.theme)) prefs.theme = 'auto'
+if (!SIZES.includes(prefs.size)) prefs.size = 18
+function applyPrefs() {
+  const theme = prefs.theme === 'auto' ? (darkMq.matches ? 'dark' : 'light') : prefs.theme
+  const changed = root.dataset.theme !== theme
+  root.dataset.theme = theme
+  $('meta[name="theme-color"]').content = THEME_BG[theme]
+  root.style.setProperty('--fs', prefs.size + 'px')
+  root.dataset.font = prefs.font
+  $$('.seg', settings).forEach(seg => $$('button', seg).forEach(b => b.setAttribute('aria-pressed', String(prefs[seg.dataset.pref] === b.dataset.value))))
+  const next = theme === 'dark' ? 'light' : 'dark'
+  themeBtn.setAttribute('aria-label', `Switch to ${next} theme`)
+  themeBtn.title = `Switch to ${next} theme`
+  $('.theme-label', themeBtn).textContent = next === 'dark' ? 'Dark' : 'Light'
+  $('#sizeOut').textContent = prefs.size + ' px'
+  $('#sizeDown').disabled = prefs.size === SIZES[0]
+  $('#sizeUp').disabled = prefs.size === SIZES.at(-1)
+  if (changed && state.active) renderDiagrams(byId.get(state.active).el)
+  updateChrome()
+}
+settings.addEventListener('click', e => {
+  const b = e.target.closest('button')
+  if (!b) return
+  if (b.dataset.value) {
+    const key = b.closest('.seg').dataset.pref
+    prefs[key] = b.dataset.value
+    store.set('chr:' + key, prefs[key])
+  } else if (b.id === 'sizeDown' || b.id === 'sizeUp') {
+    const i = SIZES.indexOf(prefs.size) + (b.id === 'sizeUp' ? 1 : -1)
+    prefs.size = SIZES[Math.max(0, Math.min(SIZES.length - 1, i))]
+    store.set('chr:size', prefs.size)
+  }
+  applyPrefs()
+})
+darkMq.addEventListener('change', () => { if (prefs.theme === 'auto') applyPrefs() })
+themeBtn.addEventListener('click', () => {
+  prefs.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+  store.set('chr:theme', prefs.theme)
+  applyPrefs()
+})
+function setSettings(open) {
+  settings.hidden = !open
+  aaBtn.setAttribute('aria-expanded', String(open))
+  if (open) $('button[aria-pressed="true"]', settings)?.focus()
+}
+aaBtn.addEventListener('click', () => setSettings(settings.hidden))
+document.addEventListener('click', e => {
+  if (!settings.hidden && !settings.contains(e.target) && !aaBtn.contains(e.target)) setSettings(false)
+})
+
+/* keyboard */
+document.addEventListener('keydown', e => {
+  const typing = e.target.closest && e.target.closest('input:not([type="checkbox"]), textarea, select, [contenteditable="true"]')
+  if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault()
+    if (!wide.matches) setDrawer(true)
+    else if (document.body.classList.contains('focus')) { document.body.classList.remove('focus'); store.set('chr:focus', false); syncMenuButton() }
+    search.focus()
+    search.select()
+    return
+  }
+  if (e.key === 'Escape') {
+    if (!settings.hidden) { setSettings(false); aaBtn.focus(); return }
+    if (e.target === search && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); return }
+    if (document.body.classList.contains('drawer')) { setDrawer(false); menuBtn.focus(); return }
+    if (e.target === search) search.blur()
+  }
+})
+
+/* start */
+function route() {
+  const raw = decodeURIComponent(location.hash.slice(1))
+  const id = raw.split('__')[0]
+  return byId.has(id) ? { id, anchor: raw.includes('__') ? raw : null } : null
+}
+applyPrefs()
+renderNav()
+const start = route()
+if (start) openNote(start.id, { push: false, anchor: start.anchor })
+else if (notes.length) openNote(notes[0].id, { push: false })
+window.addEventListener('popstate', () => {
+  const r = route()
+  if (r) openNote(r.id, { push: false, anchor: r.anchor })
+})
+</script>
+
+<!-- The handbook itself, in Markdown. Edit it here and reload. -->
+<script type="text/markdown" class="handbook">
+# 🚀 ClickHouse Handbook: Basics → VP
+
+> **One guide for MySQL developers who want to master ClickHouse.** It runs from `docker run` through table design, scaling, cost models and adoption plans.
+
+| | |
+|---|---|
+| **Written for** | ClickHouse 26.x: **26.11** is the latest stable release and **26.8** the latest LTS |
+| **Client libraries** | Node.js `@clickhouse/client` 1.25 · Go `clickhouse-go` v2.52 |
+| **Last updated** | December 2026 |
+| **Format** | GitHub-flavoured Markdown: tables, callouts, collapsible sections and Mermaid diagrams |
+
+> [!NOTE]
+> Anything marked **beta** can still change between releases. Check the [official changelog](https://clickhouse.com/docs/whats-new/changelog) before you build on a brand-new feature.
+
+---
+
+## 📚 Table of contents
+
+**Start here**
+- [0. How to use this handbook](#0-how-to-use-this-handbook)
+
+**🟢 Level 1 · Basics** (anyone who knows MySQL)
+- [1. What ClickHouse is (and isn't)](#1-what-clickhouse-is-and-isnt)
+- [2. Install and run your first queries](#2-install-and-run-your-first-queries)
+- [3. MySQL to ClickHouse translation guide](#3-mysql-to-clickhouse-translation-guide)
+- [4. CRUD in SQL](#4-crud-in-sql)
+- [5. CRUD from Node.js](#5-crud-from-nodejs)
+- [6. CRUD from Go](#6-crud-from-go)
+
+**🔵 Level 2 · Engineer** (backend and data engineers)
+- [7. How ClickHouse stores data](#7-how-clickhouse-stores-data)
+- [8. Table design: ORDER BY, PARTITION BY and types](#8-table-design-order-by-partition-by-and-types)
+- [9. The MergeTree family and other engines](#9-the-mergetree-family-and-other-engines)
+- [10. Getting data in](#10-getting-data-in)
+- [11. Updates and deletes in depth](#11-updates-and-deletes-in-depth)
+- [12. Querying like a pro](#12-querying-like-a-pro)
+
+**🟣 Level 3 · Senior / Staff** (whoever runs it in production)
+- [13. Making queries fast](#13-making-queries-fast)
+- [14. Materialized views and projections](#14-materialized-views-and-projections)
+- [15. Scaling out](#15-scaling-out)
+- [16. Operations and observability](#16-operations-and-observability)
+- [17. Security, access control and multi-tenancy](#17-security-access-control-and-multi-tenancy)
+- [18. Production checklist and anti-patterns](#18-production-checklist-and-anti-patterns)
+
+**🟠 Level 4 · Architect** (tech leads, principal engineers)
+- [19. Reference architectures](#19-reference-architectures)
+- [20. ClickHouse vs alternatives](#20-clickhouse-vs-alternatives)
+- [21. Cloud vs self-managed, sizing and hardware](#21-cloud-vs-self-managed-sizing-and-hardware)
+
+**🔴 Level 5 · VP** (engineering and data leaders)
+- [22. The business case](#22-the-business-case)
+- [23. Cost model and FinOps](#23-cost-model-and-finops)
+- [24. Adoption roadmap, team and governance](#24-adoption-roadmap-team-and-governance)
+
+**📎 Appendix**
+- [25. Cheat sheet](#25-cheat-sheet)
+- [26. Glossary](#26-glossary)
+- [27. Further reading](#27-further-reading)
+
+---
+
+## 0. How to use this handbook
+
+ClickHouse answers analytical questions over billions of rows in seconds. This handbook takes you from your first query to treating it as a business decision, in five levels.
+
+| Level | For | Sections | After it you can |
+|---|---|---|---|
+| 🟢 Basics | Anyone who knows MySQL | 1–6 | Run ClickHouse locally, create tables, do CRUD from SQL, Node.js and Go |
+| 🔵 Engineer | Backend and data engineers | 7–12 | Design tables that stay fast, load data correctly, handle updates and deletes |
+| 🟣 Senior / Staff | Whoever runs it in production | 13–18 | Tune queries, scale out, operate and secure it |
+| 🟠 Architect | Tech leads, principal engineers | 19–21 | Choose an architecture, compare alternatives, pick Cloud or self-managed |
+| 🔴 VP | Engineering and data leaders | 22–24 | Make the business case, control cost, plan adoption and the team |
+| 📎 Appendix | Everyone | 25–27 | Look up commands, terms and official docs |
+
+### ⚡ The whole handbook in 10 lines
+
+1. ClickHouse is a **column-oriented database for analytics (OLAP)**. MySQL stays your transactional (OLTP) database.
+2. It stores each column separately, compressed and **sorted by the table's `ORDER BY`**. That sort key is your most important design decision.
+3. The primary key is **not unique** and there is **no `AUTO_INCREMENT`**. Duplicate rows are allowed.
+4. Send data in **batches of 10,000–100,000 rows**, about one insert per second. Since 26.3, async inserts are on by default and batch small inserts for you.
+5. Reading is mostly standard SQL. **Select only the columns you need.**
+6. `UPDATE` and `DELETE` exist, but design for **append-mostly** data. Rows that change constantly belong in a `ReplacingMergeTree`.
+7. Speed comes from **reading less data**: a good sort key first, then materialized views and projections for repeated queries.
+8. Production needs **replication** (ClickHouse Keeper) or ClickHouse Cloud, plus monitoring, backups and TTLs.
+9. It's **open source under Apache 2.0**. You can self-host it or pay for ClickHouse Cloud.
+10. Adopt it when analytics on MySQL gets too slow or too costly. **Never make it your app's main database.**
+
+---
+
+# 🟢 Level 1 · Basics
+
+## 1. What ClickHouse is (and isn't)
+
+ClickHouse is an open-source, column-oriented SQL database built to scan and aggregate huge tables fast. It sits **next to** MySQL, not instead of it.
+
+It started at Yandex to power web analytics, became open source in 2016, and has been run by ClickHouse, Inc. since 2021. The company also sells a managed service, ClickHouse Cloud.
+
+### Row store vs column store
+
+MySQL (InnoDB) keeps all the values of one row together on disk. ClickHouse keeps all the values of one column together, each column in its own compressed file.
+
+```text
+ROW STORE (MySQL)                           COLUMN STORE (ClickHouse)
+one row = one chunk on disk                 one column = one compressed file
+
+┌────┬───────┬───────────┬─────┐            id   │ 1     │ 2      │ 3     │ …
+│ id │ name  │ city      │ age │            name │ Rahul │ Priya  │ Arjun │ …
+├────┼───────┼───────────┼─────┤            city │ Bengaluru │ Mumbai │ Delhi │ …
+│ 1  │ Rahul │ Bengaluru │ 28  │            age  │ 28    │ 24     │ 31    │ …  ◀── avg(age) reads ONLY this
+│ 2  │ Priya │ Mumbai    │ 24  │
+│ 3  │ Arjun │ Delhi     │ 31  │
+└────┴───────┴───────────┴─────┘
+avg(age) reads every full row
+```
+
+Run `SELECT avg(age) FROM users` on 100 million rows. MySQL reads every full row, names and emails included, just to reach `age`. ClickHouse reads only the `age` column, which is small because it compresses well.
+
+The price: changing one row means touching several column files. So ClickHouse is built for **inserting a lot, reading a lot and changing little**.
+
+### Why it's fast
+
+| Trick | What it means for you |
+|---|---|
+| **Reads only the columns a query names** | A 3-column query on a 100-column table touches about 3% of the data |
+| **Compresses each column hard** | Similar values sit side by side, so the disk reads far fewer bytes |
+| **Skips most of the table** | A sparse index on the sort key jumps straight to the relevant ranges of rows |
+| **Vectorized execution** | It processes thousands of values per CPU loop, not one row at a time |
+| **Uses every core, then every server** | One query runs in parallel across CPU cores and, in a cluster, across machines |
+| **Pre-computes repeated questions** | Materialized views and projections keep ready-made aggregates up to date as data arrives |
+
+### MySQL vs ClickHouse at a glance
+
+| | MySQL (OLTP) | ClickHouse (OLAP) |
+|---|---|---|
+| Job | Run the app: users, orders, payments | Answer questions: dashboards, reports, logs, metrics |
+| Storage | Row by row | Column by column, compressed |
+| Typical query | Read or change one row by id | Aggregate millions or billions of rows |
+| Writes | Many small transactions | Fewer, large batched inserts |
+| UPDATE and DELETE | Cheap, everyday | Supported, best kept occasional |
+| Primary key | Unique and enforced | Sort order only; duplicates allowed |
+| Transactions | `BEGIN` / `COMMIT`, full ACID | No `BEGIN` / `COMMIT` in normal use; each insert block is atomic |
+| Joins | Normalized schemas, many joins | Supported, but wide denormalized tables are faster |
+| Default ports | 3306 | 8123 (HTTP), 9000 (native TCP) |
+
+### What teams use it for
+
+- **Product and web analytics:** events, funnels, retention, A/B test results.
+- **Observability:** logs, metrics and traces at high volume.
+- **User-facing analytics:** charts and reports inside your own product, served in milliseconds.
+- **Time series and IoT:** sensor readings, prices, telemetry.
+- **Reporting at scale:** ad tech, fintech, gaming and marketplace metrics.
+- **AI workloads:** LLM traces and evaluations, and similarity search over embeddings.
+
+### When not to use it
+
+> [!WARNING]
+> - **Not as your app's main database.** No unique constraints, no foreign keys, no multi-statement transactions.
+> - **Not for constant single-row updates**, such as changing a wallet balance on every request.
+> - **Not for small data.** If MySQL answers your analytics in under a second, a second database is extra work for no gain.
+> - **Not as a key-value store** for very high-rate point lookups with strict latency. That's Redis or MySQL territory.
+
+---
+
+## 2. Install and run your first queries
+
+The official Docker image with a password set gets you a SQL shell, an HTTP endpoint and a browser query editor in about five minutes.
+
+### Option A: Docker (recommended)
+
+```bash
+docker run -d --name clickhouse \
+  -p 8123:8123 -p 9000:9000 \
+  -e CLICKHOUSE_PASSWORD=secret \
+  -v ch_data:/var/lib/clickhouse \
+  --ulimit nofile=262144:262144 \
+  clickhouse/clickhouse-server
+
+# SQL shell, like the mysql CLI
+docker exec -it clickhouse clickhouse-client --password secret
+```
+
+> [!IMPORTANT]
+> Always set the password. Without one, the image only lets the `default` user connect from inside the container, so apps on your laptop get refused ([Docker install docs](https://clickhouse.com/docs/install/docker)). The `-v` volume keeps your data when the container is recreated.
+
+### Option B: one binary, no Docker
+
+```bash
+curl https://clickhouse.com/ | sh   # downloads a single ./clickhouse binary
+./clickhouse server                # starts a server in the current folder
+./clickhouse client                # run this in a second terminal
+```
+
+The same binary has `clickhouse local`, which runs SQL straight on files with no server:
+
+```bash
+./clickhouse local -q "SELECT count() FROM file('events.csv')"
+```
+
+### Option C: ClickHouse Cloud
+
+A managed service with a SQL console in the browser and nothing to install. New organizations start with $300 of credits for 30 days ([pricing](https://clickhouse.com/pricing)). Section 21 covers when it beats self-hosting.
+
+### The ports you'll meet
+
+| Port | Protocol | Used by |
+|---|---|---|
+| 8123 | HTTP | curl, the Node.js client, the Play UI, most BI tools |
+| 9000 | Native TCP | clickhouse-client, the Go client, server-to-server traffic |
+| 8443 and 9440 | HTTPS and native TCP over TLS | Production setups and ClickHouse Cloud |
+| 9004 | MySQL wire protocol | MySQL clients and drivers, handy for BI tools |
+| 9005 | PostgreSQL wire protocol | psql and Postgres drivers |
+| 9009 | Interserver HTTP | Replicas copying data parts to each other |
+| 9181 | ClickHouse Keeper | Coordination for replication |
+
+### Three ways to send a query
+
+```bash
+# 1. clickhouse-client (end a query with \G for vertical output, like MySQL)
+docker exec -it clickhouse clickhouse-client --password secret --query "SELECT version()"
+
+# 2. Plain HTTP
+curl --user default:secret 'http://localhost:8123/' --data-binary 'SELECT version()'
+
+# 3. Browser: open http://localhost:8123/play and enter your user and password
+```
+
+GUI tools work too: DBeaver, DataGrip, Grafana, Metabase and Superset all have ClickHouse connectors.
+
+### Your first fast query
+
+Generate 10 million rows and aggregate them, so you feel the speed on day one.
+
+```sql
+CREATE TABLE hits_demo
+(
+    event_time  DateTime,
+    user_id     UInt32,
+    url         String,
+    duration_ms UInt32
+)
+ENGINE = MergeTree
+ORDER BY (url, event_time);
+
+INSERT INTO hits_demo
+SELECT
+    now() - (number % 2592000)              AS event_time,   -- spread over 30 days
+    number % 100000                         AS user_id,
+    concat('/page/', toString(number % 50)) AS url,
+    rand() % 5000                           AS duration_ms
+FROM numbers(10000000);
+
+SELECT url, count() AS views, round(avg(duration_ms)) AS avg_ms
+FROM hits_demo
+GROUP BY url
+ORDER BY views DESC
+LIMIT 5;
+```
+
+> [!TIP]
+> `numbers(N)` is a table function that yields the integers 0 to N−1. It's the quickest way to make test data.
+
+---
+
+## 3. MySQL to ClickHouse translation guide
+
+Most of your SELECT skills carry over unchanged. The differences live in table definitions, data types and a handful of behaviours.
+
+### Concepts
+
+| MySQL | ClickHouse | What changes |
+|---|---|---|
+| `ENGINE=InnoDB` | `ENGINE = MergeTree` (or a family member) | The engine decides storage, merging and dedup behaviour |
+| `PRIMARY KEY` (unique) | `ORDER BY` (optionally a shorter `PRIMARY KEY`) | Sort order plus a sparse index; never unique |
+| `AUTO_INCREMENT` | None | Make ids in the app, or use `generateUUIDv7()` or `generateSnowflakeID()` |
+| Secondary B-tree index | Data-skipping index or projection | Skips blocks of rows instead of pointing at rows |
+| `UNIQUE`, `FOREIGN KEY` | None | Integrity is your pipeline's job |
+| Trigger | Materialized view | Runs on every insert into its source table |
+| `ON DUPLICATE KEY UPDATE`, `REPLACE INTO` | `ReplacingMergeTree` + insert a newer version | See [section 11](#11-updates-and-deletes-in-depth) |
+| Stored procedure | None | Use parameterized queries, SQL functions (`CREATE FUNCTION`) or app code |
+| `BEGIN` / `COMMIT` | None in normal use | Each insert block is atomic on its own |
+| `information_schema` | `system.*` tables (and `INFORMATION_SCHEMA`) | `system` tables are far richer |
+| `SHOW PROCESSLIST`, `KILL` | `SHOW PROCESSLIST`, `KILL QUERY WHERE query_id = '…'` | Same idea |
+
+### Data types
+
+| MySQL | ClickHouse | Tip |
+|---|---|---|
+| `TINYINT` … `BIGINT` | `Int8`, `Int16`, `Int32`, `Int64` | Use `UInt*` when a value is never negative |
+| `DECIMAL(p, s)` | `Decimal(p, s)` | Money is always `Decimal`, never `Float` |
+| `FLOAT`, `DOUBLE` | `Float32`, `Float64` | For measurements, not money |
+| `VARCHAR`, `TEXT`, `BLOB` | `String` | No length limit; holds any bytes |
+| `CHAR(n)` | `FixedString(n)` | Only for truly fixed sizes, such as 2-letter country codes |
+| `ENUM(...)` | `LowCardinality(String)` or `Enum8` | `LowCardinality` is easier to evolve |
+| `BOOLEAN` | `Bool` | |
+| `DATE` | `Date` (1970–2149) or `Date32` (1900–2299) | |
+| `DATETIME`, `TIMESTAMP` | `DateTime` (seconds) or `DateTime64(3)` (milliseconds) | Can carry a time zone: `DateTime('Asia/Kolkata')` |
+| `JSON` | `JSON` | Stores each JSON path as its own typed column; production-ready since 25.3 |
+| `NULL`-able column | `Nullable(T)` | Columns are NOT NULL by default; `Nullable` costs space and speed |
+| `BINARY(16)` for UUIDs | `UUID` | |
+| None | `Array(T)`, `Map(K, V)`, `Tuple(…)` | Lists and key-value pairs inside one row |
+| None | `IPv4`, `IPv6` | Compact and searchable |
+
+### SQL differences that trip people up
+
+| Behaviour | Example | What to do |
+|---|---|---|
+| Missing values aren't NULL | A non-nullable column gets `0`, `''` or `1970-01-01` | Use defaults on purpose; `Nullable` only when needed |
+| Strings compare byte for byte | `'rahul' = 'Rahul'` is false | `lower()` or `ILIKE` |
+| Names are case-sensitive | `Users` and `users` are different tables | Pick one style (snake_case) |
+| `count()` returns `UInt64` | Some clients hand it back as a string | Convert in the app |
+| Division is always floating point | `5 / 2` is `2.5` | `intDiv(5, 2)` for `2` |
+| `GROUP BY` is strict | Every selected column is grouped or aggregated | `any(col)` or `argMax(col, ts)` |
+| Row order isn't stable without `ORDER BY` | Queries run in parallel | Always `ORDER BY` when order matters |
+| `ALTER TABLE … UPDATE/DELETE` run in the background | Old values show for a while | Wait with `mutations_sync` ([section 4](#4-crud-in-sql)) |
+
+### ClickHouse-only SQL you'll love
+
+```sql
+-- Top 3 pages per country, no window function needed
+SELECT country, url, count() AS views
+FROM pageviews
+GROUP BY country, url
+ORDER BY views DESC
+LIMIT 3 BY country;
+
+-- Tune one query without touching server config
+SELECT count() FROM pageviews SETTINGS max_threads = 4;
+
+-- Handy date helpers
+SELECT toStartOfMonth(event_time) AS month, uniq(user_id) AS users
+FROM pageviews
+GROUP BY month
+ORDER BY month;
+```
+
+### Talking to MySQL directly
+
+ClickHouse can read live MySQL tables, which makes one-off copies and comparisons easy.
+
+```sql
+-- Query a MySQL table from ClickHouse
+SELECT * FROM mysql('mysql-host:3306', 'shop', 'orders', 'reader', 'pass') LIMIT 10;
+
+-- One-time copy into a ClickHouse table
+INSERT INTO shop.orders
+SELECT * FROM mysql('mysql-host:3306', 'shop', 'orders', 'reader', 'pass');
+```
+
+It also works the other way round: ClickHouse speaks the MySQL wire protocol on port 9004, so many MySQL clients and BI tools can connect to it.
+
+---
+
+## 4. CRUD in SQL
+
+Create and read work like MySQL. Update and delete each come in a lightweight form for small changes and a heavy form for bulk rewrites. There's also a ClickHouse-native pattern: insert a new version instead of updating.
+
+### C: create the table and insert rows
+
+```sql
+CREATE DATABASE IF NOT EXISTS shop;
+
+CREATE TABLE shop.users
+(
+    id         UInt64,
+    name       String,
+    email      String,
+    age        UInt8,
+    city       LowCardinality(String),
+    created_at DateTime DEFAULT now()
+)
+ENGINE = MergeTree
+ORDER BY id
+SETTINGS enable_block_number_column = 1, enable_block_offset_column = 1;  -- needed for lightweight UPDATE
+
+INSERT INTO shop.users (id, name, email, age, city) VALUES
+    (1, 'Rahul', 'rahul@example.com', 28, 'Bengaluru'),
+    (2, 'Priya', 'priya@example.com', 24, 'Mumbai'),
+    (3, 'Arjun', 'arjun@example.com', 31, 'Delhi');
+```
+
+> [!CAUTION]
+> Insert `id = 1` again and you get a **second row with id 1**. Nothing stops it. One `INSERT` with many rows, never many one-row `INSERT`s.
+
+### R: read
+
+```sql
+SELECT * FROM shop.users WHERE id = 1;
+
+SELECT name, city FROM shop.users WHERE age > 25 ORDER BY age DESC;
+
+SELECT city, count() AS users, avg(age) AS avg_age
+FROM shop.users
+GROUP BY city
+ORDER BY users DESC;
+```
+
+### U: update, three ways
+
+| Method | How it works | Visible | Use it for |
+|---|---|---|---|
+| Lightweight `UPDATE` (beta) | Writes only the changed values as a small patch part | To the next SELECT | Small fixes, up to about 10% of a table |
+| `ALTER TABLE … UPDATE` (mutation) | Rewrites whole column chunks in the background | When the rewrite ends, unless you wait | Large one-off bulk changes |
+| Insert a new version | `ReplacingMergeTree` keeps the latest row per key | At once, when read with `FINAL` | Rows that change all the time |
+
+ClickHouse's own guide says to use lightweight `UPDATE` by default ([update strategies](https://clickhouse.com/docs/updating-data/overview)).
+
+```sql
+-- 1. Lightweight UPDATE: same syntax as MySQL
+UPDATE shop.users SET age = 29 WHERE id = 1;
+
+-- 2. Mutation: rewrites data; make the query wait for it
+SET mutations_sync = 1;   -- 0 = async (default), 1 = wait on this server, 2 = wait on all replicas
+ALTER TABLE shop.users UPDATE city = 'Pune' WHERE id = 2;
+
+-- check mutations that are still running
+SELECT mutation_id, command, parts_to_do, latest_fail_reason
+FROM system.mutations
+WHERE is_done = 0;
+```
+
+Lightweight `UPDATE` rules ([docs](https://clickhouse.com/docs/sql-reference/statements/update)):
+
+- The table needs the two `SETTINGS` shown in the `CREATE` above.
+- It's switched on by default from ClickHouse 25.8 and is still labelled beta.
+- It can't change columns in the `ORDER BY`, the partition key or a `TTL` expression.
+
+Mutations run asynchronously unless `mutations_sync` says otherwise ([ALTER UPDATE docs](https://clickhouse.com/docs/sql-reference/statements/alter/update)).
+
+```sql
+-- 3. The ClickHouse-native way: never update, insert a newer version
+CREATE TABLE shop.users_v
+(
+    id         UInt64,
+    name       String,
+    age        UInt8,
+    version    UInt64,            -- higher wins
+    is_deleted UInt8 DEFAULT 0    -- 1 = this row is deleted
+)
+ENGINE = ReplacingMergeTree(version, is_deleted)
+ORDER BY id;                      -- rows with the same ORDER BY key are "the same row"
+
+INSERT INTO shop.users_v (id, name, age, version) VALUES (1, 'Rahul', 28, 1);
+INSERT INTO shop.users_v (id, name, age, version) VALUES (1, 'Rahul', 29, 2);  -- the "update"
+
+SELECT * FROM shop.users_v FINAL;   -- newest version per id: age 29
+```
+
+Old versions are removed only when background merges run, at a time you can't predict. So always read with `FINAL` or aggregate with `argMax` ([ReplacingMergeTree docs](https://clickhouse.com/docs/engines/table-engines/mergetree-family/replacingmergetree)).
+
+### D: delete, pick the right tool
+
+| Method | Syntax | Use it for |
+|---|---|---|
+| Lightweight `DELETE` | `DELETE FROM t WHERE …` | The default choice for removing rows |
+| Mutation | `ALTER TABLE t DELETE WHERE …` | Huge bulk deletes that should free disk soon |
+| Drop a partition | `ALTER TABLE t DROP PARTITION 202401` | Removing whole months or days, instantly |
+| TTL | `TTL created_at + INTERVAL 90 DAY` on the table | Automatic expiry of old data |
+| New version | Insert the row with `is_deleted = 1` | `ReplacingMergeTree` tables |
+| Wipe | `TRUNCATE TABLE t` or `DROP TABLE t` | Everything |
+
+```sql
+DELETE FROM shop.users WHERE id = 3;
+```
+
+Lightweight `DELETE` marks rows in a hidden `_row_exists` column. They vanish from queries once the statement returns, and their disk space comes back during later merges ([DELETE docs](https://clickhouse.com/docs/sql-reference/statements/delete)).
+
+---
+
+</script>
+<script type="text/markdown" class="handbook">
+## 5. CRUD from Node.js
+
+Use the official `@clickhouse/client`. It talks HTTP on port 8123, and four calls cover almost everything: `insert`, `query`, `command` and `close`. Examples match version 1.25.
+
+### Install and connect
+
+```bash
+npm install @clickhouse/client
+```
+
+```js
+// ch.js: create ONE client per process and reuse it; it pools sockets
+import { createClient } from '@clickhouse/client'
+
+export const ch = createClient({
+  url: process.env.CLICKHOUSE_URL ?? 'http://localhost:8123',
+  username: process.env.CLICKHOUSE_USER ?? 'default',
+  password: process.env.CLICKHOUSE_PASSWORD ?? '',
+  request_timeout: 30_000,    // ms; this is the default
+  max_open_connections: 10,   // socket pool size; also the default
+  application: 'orders-api',  // labels this client in the User-Agent
+})
+```
+
+### mysql2 vs @clickhouse/client
+
+| Task | mysql2 | @clickhouse/client |
+|---|---|---|
+| Connect | `mysql.createPool({...})` | `createClient({ url, username, password })` |
+| Insert rows | `pool.query('INSERT … VALUES ?', [rows])` | `ch.insert({ table, values, format: 'JSONEachRow' })` |
+| Select | `pool.query('… WHERE id = ?', [1])` | `ch.query({ query: '… WHERE id = {id:UInt64}', query_params: { id: 1 }, format: 'JSONEachRow' })`, then `.json()` |
+| DDL, UPDATE, DELETE | `pool.query('…')` | `ch.command({ query, query_params })` |
+| Health check | `pool.query('SELECT 1')` | `ch.ping()` |
+| Shut down | `pool.end()` | `ch.close()` |
+
+### The full CRUD
+
+```js
+import { ch } from './ch.js'
+
+// CREATE: table
+await ch.command({ query: 'CREATE DATABASE IF NOT EXISTS shop' })
+await ch.command({
+  query: `
+    CREATE TABLE IF NOT EXISTS shop.users
+    (id UInt64, name String, email String, age UInt8,
+     city LowCardinality(String), created_at DateTime DEFAULT now())
+    ENGINE = MergeTree ORDER BY id
+    SETTINGS enable_block_number_column = 1, enable_block_offset_column = 1`,
+})
+
+// CREATE: rows, all in ONE insert call
+await ch.insert({
+  table: 'shop.users',
+  values: [
+    { id: 1, name: 'Rahul', email: 'rahul@example.com', age: 28, city: 'Bengaluru' },
+    { id: 2, name: 'Priya', email: 'priya@example.com', age: 24, city: 'Mumbai' },
+    { id: 3, name: 'Arjun', email: 'arjun@example.com', age: 31, city: 'Delhi' },
+  ],
+  format: 'JSONEachRow', // created_at is missing, so it gets DEFAULT now()
+})
+
+// READ: {name:Type} placeholders replace MySQL's "?"
+const rs = await ch.query({
+  query: 'SELECT id, name, age, city FROM shop.users WHERE age >= {minAge:UInt8} ORDER BY id',
+  query_params: { minAge: 18 },
+  format: 'JSONEachRow',
+})
+const users = await rs.json()   // [{ id: '1', name: 'Rahul', ... }, ...]
+
+// UPDATE: lightweight
+await ch.command({
+  query: 'UPDATE shop.users SET age = {age:UInt8} WHERE id = {id:UInt64}',
+  query_params: { age: 29, id: 1 },
+})
+
+// UPDATE: bulk mutation that waits until done
+await ch.command({
+  query: 'ALTER TABLE shop.users UPDATE city = {city:String} WHERE id = {id:UInt64}',
+  query_params: { city: 'Pune', id: 2 },
+  clickhouse_settings: { mutations_sync: '1' },
+})
+
+// DELETE: lightweight
+await ch.command({
+  query: 'DELETE FROM shop.users WHERE id = {id:UInt64}',
+  query_params: { id: 3 },
+})
+
+await ch.close()
+```
+
+### Streaming big results
+
+`json()` loads everything into memory. For large exports, stream rows instead.
+
+```js
+const rs = await ch.query({
+  query: 'SELECT * FROM shop.events WHERE event_date = today()',
+  format: 'JSONEachRow',
+})
+for await (const rows of rs.stream()) {
+  for (const row of rows) {
+    const event = row.json()   // one row at a time
+  }
+}
+```
+
+### Gotchas and their fixes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `id` comes back as `"1"` | 64-bit integers are sent as JSON strings so JavaScript can't round them | Set `output_format_json_quote_64bit_integers: 0`, or use `BigInt(id)` |
+| `Too many parts` on insert | One insert per API request on a server older than 26.3 | `clickhouse_settings: { async_insert: 1, wait_for_async_insert: 1 }` (the default from 26.3) |
+| A row still shows old data after `ALTER … UPDATE` | Mutations run in the background | `clickhouse_settings: { mutations_sync: '1' }` |
+| Socket hang-up on queries over a minute | A load balancer killed the idle connection | `send_progress_in_http_headers: 1` and `http_headers_progress_interval_ms` just under the LB timeout |
+| `ECONNRESET` after idle periods | The server closed a pooled keep-alive socket first | Keep `keep_alive.idle_socket_ttl` (default 2,500 ms) below the server's keep-alive timeout |
+| ISO dates rejected on insert | Strict `DateTime` parsing | `clickhouse_settings: { date_time_input_format: 'best_effort' }` |
+
+> [!TIP]
+> Arrays work as parameters too: `WHERE id IN {ids:Array(UInt64)}` with `query_params: { ids: [1, 2, 3] }`. Never build SQL with template strings from user input. Full reference: [Node.js client docs](https://clickhouse.com/docs/integrations/language-clients/js).
+
+---
+
+## 6. CRUD from Go
+
+Use the official `clickhouse-go` v2 driver over the native protocol on port 9000. Batch inserts go through `PrepareBatch`, reads land in structs with `Select`, and everything else is `Exec`. Examples match version 2.52.
+
+### Install
+
+```bash
+go get github.com/ClickHouse/clickhouse-go/v2
+```
+
+Driver releases 2.50 and later need Go 1.26 or newer ([Go client docs](https://clickhouse.com/docs/integrations/language-clients/go)). With Go 1.21+, `go get` downloads the newer toolchain for you.
+
+### Connect
+
+```go
+conn, err := clickhouse.Open(&clickhouse.Options{
+    Addr: []string{"localhost:9000"},
+    Auth: clickhouse.Auth{
+        Database: "default",
+        Username: "default",
+        Password: os.Getenv("CLICKHOUSE_PASSWORD"),
+    },
+    DialTimeout:     5 * time.Second, // default is 30s
+    MaxIdleConns:    5,               // default 5
+    MaxOpenConns:    10,              // default MaxIdleConns + 5
+    ConnMaxLifetime: time.Hour,
+    Compression:     &clickhouse.Compression{Method: clickhouse.CompressionLZ4},
+})
+if err != nil {
+    log.Fatal(err)
+}
+defer conn.Close()
+```
+
+Open one `conn` at startup and share it; it's a pool and safe for concurrent use. If your code is built on `database/sql`, `clickhouse.OpenDB(&clickhouse.Options{…})` returns a `*sql.DB` instead.
+
+### database/sql + MySQL vs clickhouse-go
+
+| Task | go-sql-driver/mysql | clickhouse-go native API |
+|---|---|---|
+| Connect | `sql.Open("mysql", dsn)` | `clickhouse.Open(&clickhouse.Options{…})` |
+| Insert many rows | A transaction and one `Exec` per row | `PrepareBatch` → `Append` or `AppendStruct` per row → one `Send` |
+| Read rows | `rows.Scan` column by column | `conn.Select(ctx, &slice, query, args…)` into structs |
+| Read one value | `db.QueryRow(…).Scan(&v)` | `conn.QueryRow(ctx, …).Scan(&v)` |
+| DDL, UPDATE, DELETE | `db.Exec(…)` | `conn.Exec(ctx, …)` |
+
+### The full CRUD
+
+```go
+type User struct {
+    ID        uint64    `ch:"id"`   // UInt64 -> uint64
+    Name      string    `ch:"name"`
+    Email     string    `ch:"email"`
+    Age       uint8     `ch:"age"`  // UInt8 -> uint8, never int
+    City      string    `ch:"city"` // LowCardinality(String) -> string
+    CreatedAt time.Time `ch:"created_at"`
+}
+
+ctx := context.Background()
+
+// CREATE: table
+must(conn.Exec(ctx, `CREATE TABLE IF NOT EXISTS shop.users
+    (id UInt64, name String, email String, age UInt8,
+     city LowCardinality(String), created_at DateTime DEFAULT now())
+    ENGINE = MergeTree ORDER BY id
+    SETTINGS enable_block_number_column = 1, enable_block_offset_column = 1`))
+
+// CREATE: rows. One batch = one INSERT.
+batch, err := conn.PrepareBatch(ctx, "INSERT INTO shop.users (id, name, email, age, city)")
+must(err)
+defer batch.Close() // releases the connection if we bail out early
+for _, u := range []User{
+    {ID: 1, Name: "Rahul", Email: "rahul@example.com", Age: 28, City: "Bengaluru"},
+    {ID: 2, Name: "Priya", Email: "priya@example.com", Age: 24, City: "Mumbai"},
+    {ID: 3, Name: "Arjun", Email: "arjun@example.com", Age: 31, City: "Delhi"},
+} {
+    must(batch.AppendStruct(&u)) // CreatedAt isn't in the column list, so DEFAULT now() applies
+}
+must(batch.Send())
+
+// READ: straight into a slice of structs
+var users []User
+must(conn.Select(ctx, &users,
+    "SELECT id, name, email, age, city, created_at FROM shop.users WHERE age >= ? ORDER BY id", 18))
+
+// UPDATE: lightweight
+must(conn.Exec(ctx, "UPDATE shop.users SET age = ? WHERE id = ?", 29, 1))
+
+// UPDATE: bulk mutation that waits until done
+syncCtx := clickhouse.Context(ctx, clickhouse.WithSettings(clickhouse.Settings{"mutations_sync": 1}))
+must(conn.Exec(syncCtx, "ALTER TABLE shop.users UPDATE city = ? WHERE id = ?", "Pune", 2))
+
+// DELETE: lightweight
+must(conn.Exec(ctx, "DELETE FROM shop.users WHERE id = ?", 3))
+
+// One value
+var left uint64 // count() is UInt64
+must(conn.QueryRow(ctx, "SELECT count() FROM shop.users").Scan(&left))
+```
+
+`must` is a two-line helper that calls `log.Fatal` on a non-nil error.
+
+### Type mapping
+
+| ClickHouse | Go |
+|---|---|
+| `UInt8` … `UInt64`, `Int8` … `Int64` | `uint8` … `uint64`, `int8` … `int64`, exactly |
+| `Float32`, `Float64` | `float32`, `float64` |
+| `String`, `LowCardinality(String)` | `string` |
+| `Date`, `Date32`, `DateTime`, `DateTime64` | `time.Time` |
+| `Decimal(p, s)` | `decimal.Decimal` from `github.com/shopspring/decimal` |
+| `UUID` | `uuid.UUID` from `github.com/google/uuid` |
+| `Bool` | `bool` |
+| `Nullable(T)` | `*T` |
+| `Array(T)`, `Map(K, V)` | `[]T`, `map[K]V` |
+
+### Gotchas and their fixes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `converting UInt8 to *int is unsupported` | Go types must match column types exactly | Scan `UInt8` into `uint8`; the error's hint names the right type |
+| Slow inserts, `Too many parts` | One batch per row | Collect thousands of rows per batch, then `Send` once |
+| Many tiny writes from request handlers | Batching isn't possible there | `conn.AsyncInsert(ctx, query, true, args…)`, or rely on async inserts being on by default from 26.3 |
+| Mutation not visible yet | `ALTER … UPDATE` runs in the background | `clickhouse.WithSettings(clickhouse.Settings{"mutations_sync": 1})` |
+| Can't find your query in the logs | No query id | `clickhouse.Context(ctx, clickhouse.WithQueryID(id))`, then search `system.query_log` |
+| Query runs past its deadline | No context deadline | Pass a `context.WithTimeout`; cancelling it cancels the server query |
+
+> [!TIP]
+> `?` placeholders are bound by the driver with proper escaping, like the MySQL driver. For server-side binding, write `{id:UInt64}` in the SQL and pass `clickhouse.WithParameters(clickhouse.Parameters{"id": "1"})` in the context.
+
+---
+
+# 🔵 Level 2 · Engineer
+
+## 7. How ClickHouse stores data
+
+Every `INSERT` writes a new, immutable **part**, and background **merges** combine parts into bigger ones. Inside a part, each column is its own compressed file, read in **granules** of 8,192 rows that a small in-memory index points to.
+
+### Inserts create parts, merges combine them
+
+```mermaid
+flowchart LR
+    I1[INSERT batch 1] --> P1[Part 1]
+    I2[INSERT batch 2] --> P2[Part 2]
+    I3[INSERT batch 3] --> P3[Part 3]
+    P1 --> M{{Background merge}}
+    P2 --> M
+    P3 --> M
+    M --> BIG["One bigger part<br/>still sorted by ORDER BY"]
+```
+
+### What's inside one part
+
+```mermaid
+flowchart TB
+    subgraph PART["One part: an immutable folder on disk"]
+        IDX["Sparse primary index<br/>one entry per granule, kept in memory"]
+        MRK["Marks<br/>granule number to offset in each column file"]
+        C1["url column file<br/>compressed blocks"]
+        C2["event_time column file<br/>compressed blocks"]
+        C3["duration_ms column file<br/>compressed blocks"]
+    end
+    IDX --> MRK
+    MRK --> C1
+    MRK --> C2
+    MRK --> C3
+```
+
+### The words you need
+
+| Term | What it is | Why you care |
+|---|---|---|
+| **Part** | An immutable folder of column files, written by one insert or one merge | Thousands of small parts mean slow queries and `Too many parts` errors |
+| **Granule** | The smallest block ClickHouse reads: 8,192 rows by default (`index_granularity`) | The index skips whole granules |
+| **Sparse primary index** | One entry per granule, holding that granule's first `ORDER BY` value | Tiny, so it stays in RAM even for billions of rows |
+| **Mark** | A pointer from a granule to its position in each column file | How ClickHouse jumps into compressed files |
+| **Merge** | A background job that combines small parts into bigger ones | Dedup (`ReplacingMergeTree`) and roll-ups (`SummingMergeTree`) happen here |
+| **Partition** | A group of parts that share a `PARTITION BY` value | Parts never merge across partitions |
+| **Mutation** | A background rewrite of existing parts (`ALTER … UPDATE/DELETE`) | Expensive; don't make it a habit |
+
+### How a query uses the index
+
+```text
+ORDER BY (url, event_time), one index entry per 8,192-row granule   (illustration)
+
+granule   first row in the granule
+0         ('/page/0',  2026-11-04 10:00:00)
+1         ('/page/0',  2026-11-20 08:13:12)
+2         ('/page/1',  2026-11-05 03:41:09)
+…
+WHERE url = '/page/7'  ─▶  binary search over the index  ─▶  read only the matching granules,
+                                                            and only the columns the query names
+```
+
+That's why the `ORDER BY` decides speed: a filter on its first columns lets ClickHouse skip almost everything. A filter on a column outside the `ORDER BY` scans every granule unless you add a skip index or projection ([section 13](#13-making-queries-fast)).
+
+### The "Too many parts" limits
+
+Inserts slow down once a single partition holds **1,000** active parts, and fail at **3,000** with `Too many parts (N). Merges are processing significantly slower than inserts` ([MergeTree settings](https://clickhouse.com/docs/reference/settings/merge-tree-settings/parts-to)). Before 23.6 the failure limit was 300. Batching and fewer partitions keep you far below both.
+
+```sql
+-- Look at a table's parts
+SELECT partition, name, rows, formatReadableSize(bytes_on_disk) AS size, modification_time
+FROM system.parts
+WHERE database = 'shop' AND table = 'users' AND active
+ORDER BY modification_time DESC;
+```
+
+<details>
+<summary><b>Deep dive: part names, wide vs compact parts</b></summary>
+
+- A part's name looks like `202612_1_5_2`: partition id `202612`, minimum block `1`, maximum block `5`, merge level `2`. A higher level means it came out of more merges.
+- Small parts are stored **compact**, with all columns in one file, to save file handles. Bigger parts are **wide**, with one file per column.
+- Parts are never edited in place. Merges and mutations write new parts, and the old ones are removed once nothing reads them.
+
+</details>
+
+---
+
+## 8. Table design: ORDER BY, PARTITION BY and types
+
+Three choices decide speed and compression: the `ORDER BY`, the partition key and the column types. The `ORDER BY` can't be changed after the table is created, so get it right first.
+
+### Choosing the ORDER BY
+
+ClickHouse's guidance, in order of priority ([choosing a primary key](https://clickhouse.com/docs/best-practices/choosing-a-primary-key)):
+
+1. **Columns you filter on most**, especially ones that rule out many rows.
+2. **Columns correlated with the rest of the row**, because sorted, similar data compresses better.
+3. **About 4–5 columns** are usually enough.
+4. **Coarsen timestamps** when day-level filtering is enough: `toDate(created_at)` needs 16 bits instead of 32.
+5. Put **low-cardinality columns first** (tenant, event type), then higher-cardinality ones (user id, time).
+
+The docs' Stack Overflow example shows the effect. With no sort key, a count read **59.82 million rows (361 MB)**. With `ORDER BY (PostTypeId, toDate(CreationDate))` the same count read **196,530 rows (1.77 MB)**.
+
+> [!TIP]
+> `PRIMARY KEY` is optional and must be a prefix of `ORDER BY`. A shorter primary key keeps the in-memory index small when the `ORDER BY` holds many columns, as it often does in `SummingMergeTree` and `AggregatingMergeTree` tables.
+
+### Choosing the partition key
+
+Partitioning is for **managing data**, not speeding up queries ([choosing a partitioning key](https://clickhouse.com/docs/best-practices/choosing-a-partitioning-key)).
+
+- Keep it to **fewer than 100–1,000 distinct values**.
+- Monthly is the usual choice: `PARTITION BY toYYYYMM(event_date)`.
+- It lets you drop or move whole months, and it drives TTL and tiered storage.
+- **Never** partition by user id or tenant id when there are many of them.
+- Not sure you need it? Start without partitions and add them later.
+
+### Choosing the types
+
+From the [data type best practices](https://clickhouse.com/docs/best-practices/select-data-types):
+
+| Rule | Example |
+|---|---|
+| Use strict types, not `String` for everything | `UInt32` for counts, `Date` for dates |
+| Avoid `Nullable`; it adds a hidden `UInt8` column | `DEFAULT 0` or `DEFAULT ''` instead |
+| Use the smallest numeric type that fits | `UInt16` instead of `Int32` for values 0–65,535 |
+| `LowCardinality(String)` for fewer than ~10,000 distinct values | country, status, event type |
+| The coarsest time type that works | `Date` over `DateTime`, `DateTime` over `DateTime64` |
+| `Enum` for small fixed sets that must be validated | `Enum8('free' = 1, 'pro' = 2)` |
+| `FixedString` only for truly fixed lengths | `LowCardinality` usually wins anyway |
+
+### Compression codecs
+
+Every column is compressed (LZ4 by default in open-source ClickHouse). Specialized codecs shrink specific shapes of data further:
+
+| Codec | Best for | Example column |
+|---|---|---|
+| `Delta`, `DoubleDelta` | Steadily increasing values | Timestamps, counters |
+| `Gorilla` | Slowly changing floats | Gauges such as CPU % |
+| `T64` | Integers in a narrow range | Status codes, small counts |
+| `ZSTD(level)` | Anything; better ratio, more CPU | Strings, JSON, logs |
+
+```sql
+CREATE TABLE metrics
+(
+    ts    DateTime CODEC(Delta, ZSTD(1)),
+    host  LowCardinality(String),
+    cpu   Float32  CODEC(Gorilla, ZSTD(1)),
+    reqs  UInt32   CODEC(T64, ZSTD(1))
+)
+ENGINE = MergeTree
+ORDER BY (host, ts);
+
+-- How well is each column compressing?
+SELECT name,
+       formatReadableSize(data_compressed_bytes)   AS compressed,
+       formatReadableSize(data_uncompressed_bytes) AS raw,
+       round(data_uncompressed_bytes / data_compressed_bytes, 1) AS ratio
+FROM system.columns
+WHERE database = currentDatabase() AND table = 'metrics'
+ORDER BY data_compressed_bytes DESC;
+```
+
+### Bad table vs good table
+
+```sql
+-- ❌ BAD
+CREATE TABLE events_bad
+(
+    id          UUID,
+    tenant_id   String,
+    user_id     Nullable(String),
+    event_type  String,
+    payload     String,          -- JSON stored as text
+    created_at  DateTime64(9)    -- nanoseconds nobody needs
+)
+ENGINE = MergeTree
+PARTITION BY tenant_id           -- one partition per tenant: thousands of them
+ORDER BY id;                     -- random UUIDs: no locality, no index help, poor compression
+```
+
+```sql
+-- ✅ GOOD
+CREATE TABLE events
+(
+    tenant_id   UInt32,
+    created_at  DateTime,
+    event_date  Date MATERIALIZED toDate(created_at),
+    event_type  LowCardinality(String),
+    user_id     UInt64,
+    session_id  UUID,
+    country     LowCardinality(String),
+    properties  JSON,
+    INDEX idx_session session_id TYPE bloom_filter GRANULARITY 4
+)
+ENGINE = MergeTree
+PARTITION BY toYYYYMM(event_date)
+ORDER BY (tenant_id, event_type, event_date, user_id)
+TTL event_date + INTERVAL 13 MONTH;
+```
+
+Why the good one wins: the most common filters lead the sort key, partitions are monthly, strings that repeat are `LowCardinality`, there's no `Nullable`, a bloom filter covers lookups by session, and a TTL caps storage.
+
+---
+
+## 9. The MergeTree family and other engines
+
+`MergeTree` is the default for almost every table. Its family members change only **what happens to rows with the same `ORDER BY` key during merges**.
+
+| Engine | What merges do | Use it for | Read it with |
+|---|---|---|---|
+| `MergeTree` | Combine parts, keep every row | Events, logs, facts: the default | Plain `SELECT` |
+| `ReplacingMergeTree(ver, is_deleted)` | Keep only the latest row per key | Upserts, CDC from MySQL, mutable entities | `FINAL` or `argMax` |
+| `CoalescingMergeTree` (25.6+) | Keep the latest non-NULL value of each column per key | Entities updated a few columns at a time (IoT, enrichment) | `FINAL` |
+| `SummingMergeTree` | Sum numeric columns per key | Counters and simple roll-ups | `sum()` + `GROUP BY` |
+| `AggregatingMergeTree` | Merge aggregate states per key | Roll-ups fed by materialized views (`uniq`, quantiles) | `-Merge` functions + `GROUP BY` |
+| `CollapsingMergeTree(sign)` | Cancel out +1 / −1 row pairs | Changing state when you can resend the old row | `sum(sign)` logic or `FINAL` |
+| `VersionedCollapsingMergeTree(sign, ver)` | Collapsing that tolerates out-of-order rows | Same, with parallel writers | Same |
+| `Replicated…MergeTree` | Any of the above, replicated through Keeper | Self-managed production clusters | Same as its base engine |
+| `SharedMergeTree` | Cloud-native storage on object storage | ClickHouse Cloud, picked automatically | Same as its base engine |
+
+> [!WARNING]
+> Merges happen **eventually**, never on a schedule you control. Until they do, a `ReplacingMergeTree` holds several versions of a row and a `SummingMergeTree` several partial sums. Always aggregate or use `FINAL` when you read them ([CoalescingMergeTree docs](https://clickhouse.com/docs/engines/table-engines/mergetree-family/coalescingmergetree), [ReplacingMergeTree docs](https://clickhouse.com/docs/engines/table-engines/mergetree-family/replacingmergetree)).
+
+```sql
+-- Latest version per id without FINAL
+SELECT id, argMax(age, version) AS age
+FROM shop.users_v
+GROUP BY id;
+```
+
+### Other engines worth knowing
+
+| Engine | Use it for |
+|---|---|
+| `Memory` | Small temporary data in RAM, lost on restart |
+| `Null` | Discards rows: a source for materialized views that transform data without keeping the raw copy |
+| `Buffer` | Legacy in-memory insert buffer; prefer async inserts |
+| `Distributed` | Fans reads and writes out to the shards of a cluster |
+| `Kafka`, `RabbitMQ`, `NATS` | Consuming streams, paired with a materialized view |
+| `S3`, `S3Queue`, `URL`, `File` | Reading and writing files; `S3Queue` ingests new files as they land |
+| `MySQL`, `PostgreSQL`, `MongoDB` | Live reads from external databases |
+| `Iceberg`, `DeltaLake`, `Hudi` | Querying lakehouse tables in object storage |
+| `Dictionary`, `Join`, `Set` | Prebuilt structures for lookups, joins and `IN` |
+
+---
+
+</script>
+<script type="text/markdown" class="handbook">
+## 10. Getting data in
+
+Send data in large, steady batches and let the server batch whatever you can't. Pick the ingestion path by where the data lives: your app, MySQL, files or streams.
+
+### The insert rules
+
+From ClickHouse's [insert strategy guide](https://clickhouse.com/docs/best-practices/selecting-an-insert-strategy):
+
+| Rule | Target | Why |
+|---|---|---|
+| Batch size | At least 1,000 rows, ideally **10,000–100,000** | Each insert creates a part; fewer, bigger parts merge easily |
+| Insert rate | About **one insert query per second** | Merges keep up; higher rates need async inserts |
+| Format at volume | **Native** (most efficient), then RowBinary; JSONEachRow is easy but expensive to parse | Parsing is CPU you pay for on every row |
+| Compression | LZ4 by default; ZSTD when bandwidth or egress costs matter | Less network and less parsing work |
+| Retries | Resend the **identical** batch in the same order | Inserts are deduplicated, so a retry never double-counts |
+
+### Async inserts: let the server batch for you
+
+When clients can't batch (many small agents, one insert per API request), the server buffers small inserts and writes them as one part.
+
+- **On by default since 26.3 LTS** ([26.3 release](https://clickhouse.com/blog/clickhouse-release-26-03)). On older servers, set `async_insert = 1, wait_for_async_insert = 1`.
+- Keep `wait_for_async_insert = 1` (the default). It acknowledges only after the data is flushed, so errors reach your app. `0` is fire-and-forget and can hide failures.
+- A buffer flushes at 10 MiB, 200 ms or 450 queued inserts, whichever comes first (100 MiB and 1,000 ms on ClickHouse Cloud).
+- Since 26.2, async inserts are deduplicated too.
+
+```sql
+-- Turn off async inserts for one insert if you need the old synchronous behaviour
+INSERT INTO events SETTINGS async_insert = 0 VALUES (…);
+```
+
+### Ingestion paths
+
+```mermaid
+flowchart LR
+    APP["App or API"] -->|"batched INSERT"| CH[("ClickHouse")]
+    APP -->|"many tiny INSERTs"| AI["Async insert buffer<br/>on by default from 26.3"] --> CH
+    MY[("MySQL")] -->|"binlog CDC"| CP["ClickPipes MySQL CDC<br/>ClickHouse Cloud"] --> CH
+    MY -->|"binlog CDC"| DBZ["Debezium"] --> KF["Kafka"] -->|"Kafka engine + MV<br/>or Kafka Connect"| CH
+    FILES[("S3 or GCS files")] -->|"s3 table function, S3Queue, ClickPipes"| CH
+    OTEL["OpenTelemetry SDKs"] -->|"OTel collector"| CH
+```
+
+### Files in object storage
+
+```sql
+-- One-off load: ClickHouse reads Parquet straight from S3
+INSERT INTO events
+SELECT * FROM s3('https://my-bucket.s3.amazonaws.com/events/2026-12-*.parquet', 'Parquet');
+```
+
+For files that keep arriving, an `S3Queue` table plus a materialized view loads each new file once. On ClickHouse Cloud, ClickPipes does the same without any SQL.
+
+### Kafka: the engine + materialized view pattern
+
+```sql
+-- 1. A Kafka "table" that reads the topic (it stores nothing)
+CREATE TABLE events_kafka
+(
+    created_at DateTime,
+    tenant_id  UInt32,
+    event_type String,
+    user_id    UInt64
+)
+ENGINE = Kafka
+SETTINGS kafka_broker_list = 'kafka:9092',
+         kafka_topic_list  = 'events',
+         kafka_group_name  = 'clickhouse-events',
+         kafka_format      = 'JSONEachRow';
+
+-- 2. A materialized view moves every consumed batch into the real table
+CREATE MATERIALIZED VIEW events_kafka_mv TO events AS
+SELECT created_at, tenant_id, event_type, user_id
+FROM events_kafka;
+```
+
+On ClickHouse Cloud, ClickPipes is the managed alternative for Kafka, Confluent, MSK and similar sources.
+
+### CDC from MySQL
+
+| Option | Where it runs | Notes |
+|---|---|---|
+| **ClickPipes MySQL CDC** | ClickHouse Cloud | Generally available since September 2026. Initial snapshot plus continuous binlog replication for MySQL and MariaDB ([announcement](https://clickhouse.com/blog/mysql-cdc-connector-for-clickpipes-is-now-generally-available)) |
+| **Debezium + Kafka** | Anywhere | Most control, most moving parts: Kafka, Connect and a sink into ClickHouse |
+| **Scheduled copy with `mysql()`** | Anywhere | `INSERT … SELECT FROM mysql(…)` every hour or day; fine for small, slow-changing tables |
+| `MaterializedMySQL` | Don't | It was experimental and is no longer in the [database engine list](https://clickhouse.com/docs/engines/database-engines) |
+
+MySQL side checklist for any binlog-based CDC:
+
+- [ ] `binlog_format = ROW` and `binlog_row_image = FULL`
+- [ ] GTID mode on, so replication can resume after a failover
+- [ ] Binlogs kept long enough to survive an outage; ClickPipes asks for at least 72 hours
+- [ ] A replication user with `REPLICATION SLAVE`, `REPLICATION CLIENT` and `SELECT`
+
+On the ClickHouse side, CDC lands in `ReplacingMergeTree` tables keyed on the MySQL primary key. Read them with `FINAL` ([section 11](#11-updates-and-deletes-in-depth)).
+
+### Deduplication and retries
+
+- Synchronous inserts into MergeTree tables are idempotent: retry the **same rows in the same order** and the duplicate block is dropped.
+- `ReplicatedMergeTree` keeps a deduplication log by default. Plain `MergeTree` needs `non_replicated_deduplication_window` set above 0.
+- If your batches can't be resent byte-for-byte, send your own key with `insert_deduplication_token`.
+
+---
+
+## 11. Updates and deletes in depth
+
+Choose the method by how much data changes and how often. Small occasional changes use lightweight statements, constant changes use versioned inserts, and age-based removal uses TTL or partitions.
+
+```mermaid
+flowchart LR
+    Q{"What are you changing?"}
+    Q -->|"A few rows, now and then"| LW["Lightweight UPDATE or DELETE"]
+    Q -->|"A big share of a table, once"| MU["ALTER TABLE ... UPDATE or DELETE<br/>a mutation"]
+    Q -->|"The same rows, all the time"| RMT["ReplacingMergeTree<br/>insert new versions"]
+    Q -->|"A few columns of an entity at a time"| CMT["CoalescingMergeTree<br/>insert only changed columns"]
+    Q -->|"Old data, by age"| AGE["TTL or DROP PARTITION"]
+```
+
+### Every method compared
+
+| Method | Write cost | When readers see it | Extra read cost | Notes |
+|---|---|---|---|---|
+| Lightweight `UPDATE` | A small patch part with only the changed values | Next `SELECT` | Small, until patches merge in | Beta; needs two table settings; up to ~10% of a table |
+| Lightweight `DELETE` | Marks rows in `_row_exists` | When the statement returns | Small | Disk space comes back after merges |
+| `ALTER TABLE … UPDATE/DELETE` | Rewrites every affected part | When the mutation finishes | None afterwards | Async by default; heavy on big tables |
+| On-the-fly mutations | Same as a mutation | Immediately, applied at read time | Higher until the mutation ends | `apply_mutations_on_fly = 1`; use sparingly |
+| `ReplacingMergeTree` | One insert | Immediately, with `FINAL` | `FINAL` or `argMax` | Best for high-frequency upserts and CDC |
+| `CoalescingMergeTree` | One insert of the changed columns | Immediately, with `FINAL` | `FINAL` | 25.6+ |
+| `DROP PARTITION` | Near zero | Immediately | None | Whole partitions only |
+| `TTL` | Background | After the next merge | None | Retention policies |
+
+ClickHouse's summary: lightweight `UPDATE` by default, mutations for large partition-aligned rewrites, on-the-fly mutations sparingly, and the special engines for high-volume or streaming changes ([update strategies](https://clickhouse.com/docs/updating-data/overview)).
+
+### GDPR and "right to be forgotten" deletes
+
+```sql
+-- 1. Hide a user's rows right away
+DELETE FROM events WHERE user_id = 12345;
+
+-- 2. Rewrite parts so the data is physically gone from disk too
+ALTER TABLE events APPLY DELETED MASK;
+```
+
+> [!TIP]
+> Design for deletes up front. Keep names, emails and other PII in a small separate table keyed by user id. Then a deletion touches one small table instead of billions of event rows. Remember that backups hold deleted data until they expire.
+
+### Watching and stopping mutations
+
+```sql
+SELECT database, table, mutation_id, command, create_time, parts_to_do, latest_fail_reason
+FROM system.mutations
+WHERE is_done = 0
+ORDER BY create_time;
+
+-- Stop a stuck one
+KILL MUTATION WHERE database = 'shop' AND table = 'users' AND mutation_id = 'mutation_42.txt';
+```
+
+---
+
+## 12. Querying like a pro
+
+Most ClickHouse speed-ups in SQL come from three habits: approximate where exact isn't needed, aggregate inside the database, and avoid big joins.
+
+### Aggregate functions you'll use daily
+
+| Function | What it does | Note |
+|---|---|---|
+| `count()`, `sum()`, `avg()`, `min()`, `max()` | The usual | `count()` returns `UInt64` |
+| `uniq(x)` | Approximate distinct count | Much faster and lighter than `uniqExact` |
+| `uniqExact(x)` | Exact distinct count | Use when exactness matters, such as billing |
+| `quantile(0.95)(x)`, `quantiles(0.5, 0.9, 0.99)(x)` | Approximate percentiles | `quantileExact` for exact values |
+| `argMax(value, ts)`, `argMin(value, ts)` | The value at the max or min of another column | "Latest status per order" |
+| `topK(10)(x)` | Approximate most frequent values | |
+| `groupArray(x)` | Collect values into an array | |
+| `any(x)` | Any value from the group | Picks a value for non-grouped columns |
+
+### Combinators: suffixes that change any aggregate
+
+| Suffix | Example | Meaning |
+|---|---|---|
+| `-If` | `countIf(event_type = 'purchase')` | Aggregate only matching rows |
+| `-Array` | `sumArray(prices)` | Aggregate over array elements |
+| `-State` / `-Merge` | `uniqState(user_id)` / `uniqMerge(users)` | Store partial results and combine them later ([section 14](#14-materialized-views-and-projections)) |
+| `-OrNull` | `avgOrNull(x)` | Return NULL instead of a default on empty input |
+
+```sql
+-- One pass, many metrics
+SELECT
+    event_date,
+    count()                                AS events,
+    uniq(user_id)                          AS users,
+    countIf(event_type = 'purchase')       AS purchases,
+    round(purchases / users * 100, 2)      AS conversion_pct
+FROM events
+WHERE event_date >= today() - 30
+GROUP BY event_date
+ORDER BY event_date;
+```
+
+### Window functions, funnels and time buckets
+
+```sql
+-- Running total
+SELECT event_date,
+       count() AS signups,
+       sum(count()) OVER (ORDER BY event_date) AS running_total
+FROM events
+WHERE event_type = 'signup'
+GROUP BY event_date
+ORDER BY event_date;
+
+-- Funnel: how far did each user get within 1 hour?
+SELECT level, count() AS users
+FROM
+(
+    SELECT user_id,
+           windowFunnel(3600)(created_at,
+               event_type = 'view_product',
+               event_type = 'add_to_cart',
+               event_type = 'purchase') AS level
+    FROM events
+    WHERE event_date >= today() - 7
+    GROUP BY user_id
+)
+GROUP BY level
+ORDER BY level;
+
+-- 5-minute buckets with empty buckets filled in
+SELECT toStartOfInterval(created_at, INTERVAL 5 MINUTE) AS bucket, count() AS events
+FROM events
+WHERE created_at >= now() - INTERVAL 1 HOUR
+GROUP BY bucket
+ORDER BY bucket WITH FILL STEP INTERVAL 5 MINUTE;
+```
+
+### Arrays, maps and JSON
+
+```sql
+-- Unnest an array column
+SELECT tag, count() AS posts
+FROM posts
+ARRAY JOIN tags AS tag
+GROUP BY tag
+ORDER BY posts DESC
+LIMIT 10;
+
+-- Lambdas on arrays
+SELECT arrayFilter(p -> p > 100, prices) AS expensive FROM orders LIMIT 5;
+
+-- Read JSON paths like columns
+SELECT properties.plan::Nullable(String) AS plan, count() AS events
+FROM events
+GROUP BY plan
+ORDER BY events DESC;
+```
+
+> [!TIP]
+> Give hot JSON paths a type hint, such as `properties JSON(plan String)`, so they're stored as typed columns. The `JSON` type is production-ready since 25.3 ([JSON docs](https://clickhouse.com/docs/sql-reference/data-types/newjson)).
+
+### Parameterized views: a safe API over your tables
+
+```sql
+CREATE VIEW tenant_daily AS
+SELECT event_date, count() AS events
+FROM events
+WHERE tenant_id = {tenant:UInt32}
+GROUP BY event_date;
+
+SELECT * FROM tenant_daily(tenant = 42) ORDER BY event_date;
+```
+
+### JOINs: use them, but deliberately
+
+ClickHouse's [join guidance](https://clickhouse.com/docs/best-practices/minimize-optimize-joins), condensed:
+
+1. **Denormalize** hot paths at insert time when the joined data changes rarely.
+2. **Use `IN`** when you only need to test that a key exists. In ClickHouse's benchmark this was 2.7× faster with 83% less peak memory than `ANY INNER JOIN`.
+3. **Use dictionaries** (`dictGet`) for lookups into small, slowly changing tables.
+4. **Filter both sides first**, in `WHERE` or in subqueries.
+5. **Use `ANY JOIN`** when one match per row is enough.
+6. Since 25.12, ClickHouse reorders multi-table joins using statistics. Column statistics are on by default since 26.3, and since 26.5 hash joins spill to disk instead of running out of memory.
+
+```sql
+-- A dictionary that reads straight from MySQL and refreshes every 5–10 minutes
+CREATE DICTIONARY plans_dict
+(
+    plan_id   UInt64,
+    plan_name String,
+    price     Decimal(10, 2)
+)
+PRIMARY KEY plan_id
+SOURCE(MYSQL(host 'mysql-host' port 3306 user 'reader' password 'pass' db 'shop' table 'plans'))
+LIFETIME(MIN 300 MAX 600)
+LAYOUT(HASHED());
+
+SELECT dictGet('plans_dict', 'plan_name', plan_id) AS plan, count() AS orders
+FROM orders
+GROUP BY plan
+ORDER BY orders DESC;
+```
+
+---
+
+# 🟣 Level 3 · Senior / Staff
+
+## 13. Making queries fast
+
+Fast queries read less data. Fix the access path first (sort key, columns, indexes), pre-compute repeated questions second, and tune settings last.
+
+### The performance ladder, in order
+
+1. **Filter on the `ORDER BY` prefix.** It's the only thing that lets ClickHouse skip most of a table for free.
+2. **Name only the columns you need.** `SELECT *` on a wide table reads every column file.
+3. **Use the right types** ([section 8](#8-table-design-order-by-partition-by-and-types)). Smaller columns mean fewer bytes from disk.
+4. **Let `PREWHERE` work.** ClickHouse moves selective filters into `PREWHERE` automatically, reading filter columns first and other columns only for matching rows.
+5. **Add a skip index** for filters on columns outside the sort key.
+6. **Add a projection** for a second sort order, or a materialized view for a repeated aggregate ([section 14](#14-materialized-views-and-projections)).
+7. **Cache** results that repeat, such as dashboard tiles.
+8. **Only then** add cores, memory or parallel replicas.
+
+### Read the plan
+
+```sql
+EXPLAIN indexes = 1
+SELECT count()
+FROM events
+WHERE tenant_id = 42 AND event_date >= '2026-11-01';
+```
+
+The output shows, per index, how many parts and granules survived: partition pruning (`MinMax`, `Partition`), the primary key, then any skip indexes. If the primary key keeps nearly every granule, your filter isn't on the sort-key prefix.
+
+### Find the queries that cost the most
+
+```sql
+-- Slowest queries in the last day
+SELECT query_duration_ms,
+       read_rows,
+       formatReadableSize(read_bytes)   AS read,
+       formatReadableSize(memory_usage) AS memory,
+       substring(query, 1, 120)         AS query
+FROM system.query_log
+WHERE type = 'QueryFinish' AND event_time > now() - INTERVAL 1 DAY
+ORDER BY query_duration_ms DESC
+LIMIT 10;
+
+-- Heaviest query SHAPES this week (same query with different literals = one row)
+SELECT normalized_query_hash,
+       any(query)                         AS example,
+       count()                            AS runs,
+       sum(query_duration_ms)             AS total_ms,
+       formatReadableSize(sum(read_bytes)) AS total_read
+FROM system.query_log
+WHERE type = 'QueryFinish' AND event_date >= today() - 7
+GROUP BY normalized_query_hash
+ORDER BY total_ms DESC
+LIMIT 10;
+```
+
+### Data-skipping indexes
+
+They store a small summary per block of granules and skip blocks that can't match. They help only when matching rows cluster together.
+
+| Index type | Good for | Example |
+|---|---|---|
+| `minmax` | Range filters on columns that rise with the sort order | Timestamps when the key starts with tenant |
+| `set(N)` | Columns with few distinct values per block | Status codes |
+| `bloom_filter` | Equality and `IN` on high-cardinality values | `session_id`, `trace_id` |
+| `text` | Full-text token search, GA since 26.2 ([text index docs](https://clickhouse.com/docs/engines/table-engines/mergetree-family/textindexes)) | Log messages |
+| `vector_similarity` | Approximate nearest-neighbour search, 25.8+ ([vector search docs](https://clickhouse.com/docs/engines/table-engines/mergetree-family/annindexes)) | Embeddings |
+
+```sql
+-- Equality lookups on a column outside the sort key
+ALTER TABLE events ADD INDEX idx_user user_id TYPE bloom_filter GRANULARITY 4;
+ALTER TABLE events MATERIALIZE INDEX idx_user;   -- build it for existing data
+
+-- Full-text search on logs
+ALTER TABLE logs ADD INDEX idx_msg(message) TYPE text(tokenizer = splitByNonAlpha);
+ALTER TABLE logs MATERIALIZE INDEX idx_msg;
+SELECT count() FROM logs WHERE hasAllTokens(message, ['timeout', 'payment']);
+
+-- Vector search over embeddings
+CREATE TABLE docs
+(
+    id        UInt64,
+    title     String,
+    embedding Array(Float32),
+    INDEX idx_emb embedding TYPE vector_similarity('hnsw', 'cosineDistance', 768)
+)
+ENGINE = MergeTree
+ORDER BY id;
+
+SELECT id, title
+FROM docs
+ORDER BY cosineDistance(embedding, {query_vector:Array(Float32)})
+LIMIT 10;
+```
+
+### Caching repeated queries
+
+```sql
+-- Serve identical dashboard queries from the query cache for 60 seconds
+SELECT tenant_id, count() FROM events GROUP BY tenant_id
+SETTINGS use_query_cache = 1, query_cache_ttl = 60;
+```
+
+### Slow query → likely cause → fix
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Reads almost the whole table | Filter isn't on the sort-key prefix | Change the key (new table), add a projection or a skip index |
+| `GROUP BY` runs out of memory | Too many groups | Pre-aggregate, or set `max_bytes_before_external_group_by` to spill to disk |
+| `JOIN` runs out of memory | Huge right-hand side | Filter first, use `IN` or a dictionary, denormalize |
+| `FINAL` is slow | Many unmerged versions | Read with `argMax`, filter to recent partitions, keep part counts low |
+| Inserts slow, many parts | Tiny inserts | Batch on the client; async inserts |
+| `LIKE '%x%'` is slow | Substring search scans every row | `text` index with token search |
+| The same dashboard query runs all day | Recomputed every time | Materialized view or query cache |
+
+### Settings you'll actually touch
+
+| Setting | What it limits | Typical use |
+|---|---|---|
+| `max_threads` | CPU threads per query | Lower it for many concurrent small queries |
+| `max_memory_usage` | Memory per query | Protect the server from one bad query |
+| `max_execution_time` | Seconds per query | Kill runaway BI queries |
+| `max_bytes_before_external_group_by` | When `GROUP BY` spills to disk | Big aggregations on modest RAM |
+| `use_query_cache` | Result caching | Dashboards |
+| `readonly = 1` | Blocks writes and setting changes | BI and analyst users |
+
+---
+
+## 14. Materialized views and projections
+
+Materialized views pre-compute answers as data arrives, so dashboards read thousands of rows instead of billions. Projections keep a second copy of a table in a different order or pre-aggregated, inside the same table.
+
+### Incremental materialized views
+
+An incremental materialized view is an **insert trigger**. It runs its `SELECT` on each newly inserted block and writes the result into a target table.
+
+```mermaid
+flowchart LR
+    SRC[("events<br/>raw rows")] -->|"every INSERT block"| MV["Materialized view<br/>SELECT ... GROUP BY"]
+    MV --> TGT[("daily_stats<br/>AggregatingMergeTree")]
+    TGT -->|"tiny reads"| DASH["Dashboards and APIs"]
+```
+
+```sql
+-- 1. Target table that stores partial aggregates
+CREATE TABLE daily_stats
+(
+    tenant_id UInt32,
+    day       Date,
+    events    SimpleAggregateFunction(sum, UInt64),
+    users     AggregateFunction(uniq, UInt64)
+)
+ENGINE = AggregatingMergeTree
+ORDER BY (tenant_id, day);
+
+-- 2. The view fills it on every insert into events
+CREATE MATERIALIZED VIEW daily_stats_mv TO daily_stats AS
+SELECT
+    tenant_id,
+    toDate(created_at) AS day,
+    count()            AS events,
+    uniqState(user_id) AS users
+FROM events
+GROUP BY tenant_id, day;
+
+-- 3. Read it: finish the aggregation with -Merge
+SELECT day, sum(events) AS events, uniqMerge(users) AS users
+FROM daily_stats
+WHERE tenant_id = 42
+GROUP BY day
+ORDER BY day;
+```
+
+> [!IMPORTANT]
+> A materialized view only sees rows inserted **after** it exists. Backfill history with your own `INSERT INTO daily_stats SELECT … FROM events WHERE created_at < '<cut-off>'`. Avoid `POPULATE`, because rows inserted while it runs can be missed.
+
+### Refreshable materialized views
+
+They rerun a whole query on a schedule, like a cron job inside ClickHouse. They're production-ready since 24.10 ([refreshable MV docs](https://clickhouse.com/docs/materialized-view/refreshable-materialized-view)).
+
+```sql
+CREATE TABLE top_pages (url String, views UInt64) ENGINE = MergeTree ORDER BY url;
+
+CREATE MATERIALIZED VIEW top_pages_mv
+REFRESH EVERY 10 MINUTE TO top_pages AS
+SELECT url, count() AS views
+FROM hits
+WHERE event_time > now() - INTERVAL 1 DAY
+GROUP BY url
+ORDER BY views DESC
+LIMIT 100;
+```
+
+### Projections
+
+```sql
+-- A second sort order for lookups by user
+ALTER TABLE events ADD PROJECTION by_user (SELECT * ORDER BY user_id);
+ALTER TABLE events MATERIALIZE PROJECTION by_user;
+
+-- A pre-aggregated projection; queries on the base table use it automatically
+ALTER TABLE events ADD PROJECTION daily_counts
+(
+    SELECT tenant_id, toDate(created_at) AS day, count()
+    GROUP BY tenant_id, day
+);
+ALTER TABLE events MATERIALIZE PROJECTION daily_counts;
+```
+
+### Which one to use
+
+| | Incremental MV | Projection | Refreshable MV |
+|---|---|---|---|
+| Runs | On every insert | Inside the table, on every insert | On a schedule |
+| Queries target | The MV's own table | The original table; the optimizer picks it | The target table |
+| Best for | Roll-ups, transforms, routing data to other tables | Alternate sort orders, simple aggregates | Joins, top-N lists, heavy batch logic |
+| Watch out for | Every MV adds insert work | Stores data again | Results are stale between refreshes |
+
+### Pitfalls
+
+- An MV fires only on inserts into the **first table** in its `FROM`. Changes to joined tables don't trigger it.
+- An MV with a `JOIN` reads the joined table on **every** insert block. Prefer dictionaries.
+- Ten MVs on one hot table means roughly ten times the insert work. Consolidate where you can.
+- Changing an MV's logic means a new MV plus a backfill. Plan versioned names such as `daily_stats_v2`.
+
+---
+
+</script>
+<script type="text/markdown" class="handbook">
+## 15. Scaling out
+
+Scale up first, add replicas for availability, and add shards only when one server can't hold the data or meet your latency. On ClickHouse Cloud, storage lives in object storage and you scale compute on its own.
+
+### Self-managed: shards, replicas and Keeper
+
+```mermaid
+flowchart TB
+    CLIENT["Apps and BI"] --> DIST["Distributed table<br/>on any node"]
+    subgraph SH1["Shard 1"]
+        R1A[("Replica 1a")]
+        R1B[("Replica 1b")]
+    end
+    subgraph SH2["Shard 2"]
+        R2A[("Replica 2a")]
+        R2B[("Replica 2b")]
+    end
+    DIST --> SH1
+    DIST --> SH2
+    KEEPER["ClickHouse Keeper<br/>3 nodes"] -.->|"coordinates replication"| SH1
+    KEEPER -.->|"coordinates replication"| SH2
+```
+
+| Term | Meaning |
+|---|---|
+| **Replica** | A full copy of one shard. `ReplicatedMergeTree` keeps replicas in sync. |
+| **Shard** | A horizontal slice of the data. Each shard holds different rows. |
+| **ClickHouse Keeper** | The coordination service for replication, compatible with ZooKeeper. Run 3 nodes to survive 1 failure, or 5 to survive 2. |
+| **Distributed table** | A table with no data of its own that fans queries and inserts out to the shards. |
+| **`ON CLUSTER`** | Runs a DDL statement on every node of a named cluster. |
+
+```sql
+-- Local, replicated table on every node
+CREATE TABLE events_local ON CLUSTER prod
+(
+    tenant_id  UInt32,
+    created_at DateTime,
+    event_date Date MATERIALIZED toDate(created_at),
+    event_type LowCardinality(String),
+    user_id    UInt64
+)
+ENGINE = ReplicatedMergeTree('/clickhouse/tables/{shard}/events_local', '{replica}')
+PARTITION BY toYYYYMM(event_date)
+ORDER BY (tenant_id, event_type, event_date, user_id);
+
+-- The cluster-wide entry point
+CREATE TABLE events_all ON CLUSTER prod AS events_local
+ENGINE = Distributed(prod, currentDatabase(), events_local, cityHash64(tenant_id));
+```
+
+**Sharding key.** Sharding by tenant keeps each tenant's data on one shard, so per-tenant queries stay local. Sharding by `rand()` spreads load evenly but makes every query touch every shard.
+
+**Parallel replicas.** All replicas of a shard can split one big query between them. Turn it on with `enable_parallel_replicas = 1`. Recent releases add `automatic_parallel_replicas_mode`, which decides per query from collected statistics whether splitting is worth it.
+
+### ClickHouse Cloud: shared storage, separate compute
+
+```mermaid
+flowchart TB
+    subgraph W1["Warehouse: ingestion"]
+        N1["Compute replica"]
+        N2["Compute replica"]
+    end
+    subgraph W2["Warehouse: dashboards"]
+        N3["Compute replica"]
+        N4["Compute replica"]
+    end
+    OBJ[("Object storage: S3, GCS or Azure Blob<br/>one shared copy of the data")]
+    N1 --> OBJ
+    N2 --> OBJ
+    N3 --> OBJ
+    N4 --> OBJ
+```
+
+- `SharedMergeTree` keeps data in object storage, so there are no shards to manage and compute nodes are stateless.
+- **Warehouses** (compute-compute separation) let ingestion and dashboards run on separate compute over the same data. They became generally available in January 2025 ([2025 roundup](https://clickhouse.com/blog/clickhouse-2025-roundup)).
+- Services scale up and down, scale out to more replicas, and can idle when unused.
+
+### Tiered storage when self-managed
+
+Keep recent data on fast disks and move older data to cheap object storage automatically.
+
+```sql
+ALTER TABLE events MODIFY TTL
+    event_date + INTERVAL 30 DAY TO VOLUME 'cold',
+    event_date + INTERVAL 365 DAY DELETE;
+-- 'cold' is a volume in a storage policy defined in the server config (for example, an S3 disk)
+```
+
+---
+
+## 16. Operations and observability
+
+ClickHouse monitors itself: everything you need lives in `system.*` tables. Watch parts, merges, mutations, replication, disk and memory, and practise restores before you need them.
+
+### The system tables that matter
+
+| Table | Tells you |
+|---|---|
+| `system.query_log` | Every query: duration, rows and bytes read, memory, errors, user |
+| `system.processes` | Queries running right now |
+| `system.parts` | Parts per table and partition, sizes, rows |
+| `system.merges` | Merges in progress |
+| `system.mutations` | Pending and failed mutations |
+| `system.replicas`, `system.replication_queue` | Replica health, lag, queued work |
+| `system.errors` | Error counters since the server started |
+| `system.metrics`, `system.events`, `system.asynchronous_metrics` | Current gauges, cumulative counters, background-measured metrics |
+| `system.disks` | Free and total space per disk |
+| `system.part_log` | History of part creation, merges and removals |
+
+### Alerts worth having
+
+Starting thresholds; tune them to your workload.
+
+| Alert | Where it comes from | Start with |
+|---|---|---|
+| Parts piling up | Max active parts per partition in `system.parts` | Warn above 300 (inserts slow at 1,000, fail at 3,000) |
+| Replication lag | `absolute_delay` in `system.replicas` | Above 300 seconds |
+| Read-only replica | `is_readonly` in `system.replicas` | Any |
+| Stuck mutation | `system.mutations` with `is_done = 0` for over an hour | Any |
+| Disk filling up | `system.disks` | Below 20% free |
+| Error spike | `system.query_log` rows with `type = 'ExceptionWhileProcessing'` | 3× the normal rate |
+| Memory pressure | Memory metrics vs the server limit | Above 80% |
+| Keeper trouble | Keeper latency and lost sessions | Any sustained increase |
+
+```sql
+-- Partitions with the most active parts
+SELECT database, table, partition, count() AS parts
+FROM system.parts
+WHERE active
+GROUP BY database, table, partition
+ORDER BY parts DESC
+LIMIT 10;
+
+-- Replica health
+SELECT database, table, is_readonly, absolute_delay, queue_size
+FROM system.replicas
+ORDER BY absolute_delay DESC;
+```
+
+ClickHouse can also expose metrics in Prometheus format (enable the `<prometheus>` section in the server config) for Grafana dashboards and alerting.
+
+### Backups and restores
+
+```sql
+-- Full backup to S3
+BACKUP DATABASE shop
+TO S3('https://my-bucket.s3.amazonaws.com/backups/shop/2026-12-04', '<access_key_id>', '<secret_access_key>');
+
+-- Incremental: only what changed since the base backup
+BACKUP DATABASE shop
+TO S3('https://my-bucket.s3.amazonaws.com/backups/shop/2026-12-05', '<access_key_id>', '<secret_access_key>')
+SETTINGS base_backup = S3('https://my-bucket.s3.amazonaws.com/backups/shop/2026-12-04', '<access_key_id>', '<secret_access_key>');
+
+-- Restore
+RESTORE DATABASE shop
+FROM S3('https://my-bucket.s3.amazonaws.com/backups/shop/2026-12-04', '<access_key_id>', '<secret_access_key>');
+```
+
+> [!IMPORTANT]
+> A backup you haven't restored is a hope, not a backup. Restore into a staging service every month and time it: that's your real recovery time (RTO).
+
+On ClickHouse Cloud, every service gets a backup every 24 hours, kept for one day. Scale and Enterprise can configure more, billed at the storage rate ([pricing](https://clickhouse.com/pricing)).
+
+### Upgrades
+
+- ClickHouse ships a stable release every month and two **LTS** releases a year, numbered x.3 and x.8 (26.3 and 26.8 in 2026). Run LTS in production unless you need a newer feature.
+- Read the **Backward Incompatible Change** list in the [changelog](https://clickhouse.com/docs/whats-new/changelog) for every version you skip.
+- Use the `compatibility` setting to keep an older release's defaults while you test, for example `compatibility = '25.8'`. Setting it below 26.2 restores the old synchronous insert default.
+- Upgrade one replica or a staging copy first. Newer versions can write parts that older ones can't read, so downgrades aren't always possible.
+
+### Data lifecycle with TTL
+
+```sql
+-- Delete rows after 13 months
+ALTER TABLE events MODIFY TTL event_date + INTERVAL 13 MONTH;
+
+-- Recompress older data harder to save space
+ALTER TABLE events MODIFY TTL
+    event_date + INTERVAL 30 DAY RECOMPRESS CODEC(ZSTD(12)),
+    event_date + INTERVAL 13 MONTH DELETE;
+
+-- Clear one column early, such as raw log text after 90 days (the rest of the row stays)
+ALTER TABLE logs MODIFY COLUMN raw_message String TTL created_at + INTERVAL 90 DAY;
+```
+
+### Schema changes and migrations
+
+| Change | Cost | How |
+|---|---|---|
+| Add, drop or rename a column | Metadata only, instant | `ALTER TABLE … ADD/DROP/RENAME COLUMN` |
+| Change a column's type | A mutation that rewrites the column | `ALTER TABLE … MODIFY COLUMN`, off-peak |
+| Change `ORDER BY` or partitioning | Not possible in place | New table → `INSERT … SELECT` → `EXCHANGE TABLES old AND new` |
+
+Version your DDL like application code. `golang-migrate`, `goose` and Atlas all support ClickHouse, and `dbt-clickhouse` covers transformation models.
+
+---
+
+## 17. Security, access control and multi-tenancy
+
+ClickHouse has SQL-managed users, roles, row policies, quotas and settings profiles. Give every app and person the least access they need, and isolate tenants with row policies plus per-tenant limits.
+
+### Users, roles and grants
+
+```sql
+CREATE ROLE analyst;
+GRANT SELECT ON analytics.* TO analyst;
+
+CREATE USER bi_tool
+    IDENTIFIED WITH sha256_password BY 'change-me'
+    HOST IP '10.0.0.0/8'
+    DEFAULT ROLE analyst;
+
+CREATE ROLE app_writer;
+GRANT INSERT, SELECT ON analytics.events TO app_writer;
+```
+
+### Guardrails: settings profiles and quotas
+
+```sql
+-- Read-only users with hard limits they can't raise
+CREATE SETTINGS PROFILE bi_profile SETTINGS
+    readonly = 1,
+    max_execution_time = 60,
+    max_memory_usage = 10000000000 MAX 20000000000;
+
+ALTER USER bi_tool SETTINGS PROFILE 'bi_profile';
+
+-- At most 1,000 queries and 100 billion rows read per hour for analysts
+CREATE QUOTA analyst_quota
+    FOR INTERVAL 1 hour MAX queries = 1000, read_rows = 100000000000
+    TO analyst;
+```
+
+### Row policies for tenant isolation
+
+```sql
+-- This user only ever sees tenant 42, whatever query it sends
+CREATE USER tenant_42_api IDENTIFIED WITH sha256_password BY 'change-me';
+CREATE ROW POLICY tenant_42_only ON analytics.events
+    FOR SELECT USING tenant_id = 42 TO tenant_42_api;
+GRANT SELECT ON analytics.events TO tenant_42_api;
+```
+
+### Workload scheduling: keep dashboards fast while batch jobs run
+
+```sql
+CREATE RESOURCE cpu (MASTER THREAD, WORKER THREAD);
+CREATE WORKLOAD all SETTINGS max_concurrent_threads = 100;
+CREATE WORKLOAD production IN all SETTINGS weight = 9;
+CREATE WORKLOAD adhoc IN all;
+
+-- Tag queries (or set it in a user's settings profile)
+SELECT count() FROM events SETTINGS workload = 'production';
+```
+
+Workloads are defined in SQL; the older config-file method is deprecated ([workload scheduling docs](https://clickhouse.com/docs/operations/workload-scheduling)). Memory, I/O and query-slot resources work the same way.
+
+### Network and secrets
+
+- Never expose ports 8123 or 9000 to the internet. Use TLS (8443, 9440) and IP allow-lists.
+- Keep passwords and S3 keys in a secrets manager, never in DDL committed to git.
+- `system.query_log` and `system.session_log` give you an audit trail of who ran what, and who logged in from where.
+
+### Multi-tenancy patterns
+
+| Pattern | How | Good for | Watch out for |
+|---|---|---|---|
+| Shared tables | `tenant_id` first in `ORDER BY`, row policies, quotas | Many small tenants | Noisy neighbours: use workloads and quotas |
+| Database per tenant | Same schema in separate databases | Tens of large tenants needing stronger isolation | Thousands of tables mean thousands of parts to merge |
+| Service per tenant | A separate deployment or Cloud service | Strict compliance or contractual isolation | Cost and operational overhead |
+
+---
+
+## 18. Production checklist and anti-patterns
+
+Copy this checklist into your launch ticket. Every unchecked box is a known way to get paged.
+
+### ✅ Launch checklist
+
+**Data model**
+- [ ] `ORDER BY` starts with the most common filters, low cardinality first
+- [ ] Partition key has fewer than 100–1,000 values, or there's no partition key
+- [ ] No `Nullable` without a reason; `LowCardinality` for repeated strings
+- [ ] Retention set with TTL
+
+**Ingestion**
+- [ ] Inserts batched to 10,000–100,000 rows, or async inserts with `wait_for_async_insert = 1`
+- [ ] Retries resend identical batches
+- [ ] Alert on parts per partition, well before 1,000
+
+**Reliability**
+- [ ] At least 2 replicas (or Cloud Scale tier across 2+ availability zones)
+- [ ] 3-node ClickHouse Keeper on separate machines (self-managed)
+- [ ] Automated backups, and a restore tested in the last month
+- [ ] Production on an LTS release; upgrades tested on staging first
+
+**Security**
+- [ ] No passwordless users; TLS on every external endpoint
+- [ ] Separate users for apps, BI and admins; BI users read-only
+- [ ] Settings profiles and quotas on shared users
+
+**Observability and cost**
+- [ ] Dashboards for latency, errors, parts, merges, replication lag, disk and memory
+- [ ] Weekly review of the heaviest query shapes in `system.query_log`
+- [ ] Compression ratio checked per column on the largest tables
+- [ ] Autoscaling limits and idle scaling configured (Cloud)
+
+### 🚫 The top anti-patterns
+
+| Anti-pattern | Why it hurts | Do this instead |
+|---|---|---|
+| One-row inserts in a loop | A part per insert; merges fall behind | Batch, or use async inserts |
+| Using ClickHouse as the app database | No constraints; frequent updates are costly | Keep MySQL for OLTP, replicate to ClickHouse |
+| `SELECT *` | Reads every column file | Name the columns |
+| Random UUID first in `ORDER BY` | No locality: the index can't skip anything | Low-cardinality filter columns first |
+| High-cardinality `PARTITION BY` | Too many parts; they never merge across partitions | Monthly partitions, or none |
+| `Nullable` everywhere | An extra hidden column per `Nullable` | Default values |
+| `ALTER TABLE … UPDATE` per request | Rewrites whole parts every time | Lightweight `UPDATE` or `ReplacingMergeTree` |
+| Scheduled `OPTIMIZE … FINAL` | Rewrites entire tables, burning CPU and I/O | Let merges run; use `FINAL` or `argMax` at read time |
+| Joining two huge tables at query time | Memory blow-ups | Denormalize, dictionaries, `IN` |
+| Dozens of MVs on one hot table | Multiplies insert work | Consolidate MVs |
+| No TTL | Storage and cost grow forever | TTL plus tiered storage |
+
+---
+
+# 🟠 Level 4 · Architect
+
+## 19. Reference architectures
+
+Five patterns cover most ClickHouse deployments. The most common for a MySQL shop is the first: MySQL stays the source of truth, and ClickHouse gets a near-real-time copy for analytics.
+
+### A. MySQL app + ClickHouse analytics (CDC)
+
+```mermaid
+flowchart LR
+    USERS["Users"] --> API["App and API<br/>Node.js or Go"]
+    API -->|"writes and point reads"| MY[("MySQL<br/>source of truth")]
+    MY -->|"binlog CDC"| CDC["ClickPipes, or Debezium + Kafka"]
+    CDC --> CH[("ClickHouse<br/>ReplacingMergeTree tables")]
+    API -->|"analytics queries"| CH
+    CH --> BI["Dashboards and BI"]
+```
+
+- Writes never go to ClickHouse directly; MySQL keeps constraints and transactions.
+- CDC tables are `ReplacingMergeTree` keyed on the MySQL primary key, read with `FINAL` or `argMax`.
+- Build wide, denormalized reporting tables from them with materialized views or refreshable MVs.
+- Reconcile daily: compare counts and sums per day between MySQL and ClickHouse ([section 24](#24-adoption-roadmap-team-and-governance)).
+
+### B. Real-time, user-facing analytics
+
+```mermaid
+flowchart LR
+    PRODUCT["Product events"] --> INGEST["Kafka or async inserts"]
+    INGEST --> RAW[("events<br/>MergeTree")]
+    RAW --> MVS["Materialized views<br/>one per chart"]
+    MVS --> AGG[("Roll-up tables")]
+    AGG --> SVC["Analytics API<br/>tenant-scoped, cached"]
+    SVC --> CUST["Customer dashboards"]
+```
+
+- `tenant_id` first in every `ORDER BY`; row policies or API-enforced tenant filters.
+- One small roll-up table per chart, so each request reads thousands of rows, not billions.
+- Per-query limits (`max_execution_time`, `max_memory_usage`) and quotas protect you from one heavy customer.
+
+### C. Observability: logs, traces and metrics
+
+```mermaid
+flowchart LR
+    APPS["Services with OpenTelemetry SDKs"] --> COL["OpenTelemetry collector"]
+    COL --> CH[("ClickHouse<br/>logs, traces, metrics")]
+    CH --> UI["ClickStack UI (HyperDX)<br/>or Grafana"]
+```
+
+ClickStack is ClickHouse's open-source observability stack: the ClickStack UI (HyperDX), a preconfigured OpenTelemetry collector and ClickHouse ([ClickStack docs](https://clickhouse.com/docs/clickstack/overview)). A managed version runs on ClickHouse Cloud. Pair it with TTLs, tiered storage and a `text` index on log messages.
+
+### D. Lakehouse: query files where they live
+
+Parquet, Iceberg and Delta Lake tables in object storage can be queried in place through table functions, table engines or the `DataLakeCatalog` database engine. Keep hot, frequently queried data in MergeTree tables and leave cold history in the lake.
+
+### E. AI and LLM applications
+
+Store prompts, traces and evaluation results as wide events, and embeddings in `Array` columns with a `vector_similarity` index (25.8+). The docs recommend `BFloat16` arrays for vector search in practice. Combine it with ordinary filters and full-text search in the same SQL query.
+
+### Pattern summary
+
+| Pattern | Key design choices | Watch out for |
+|---|---|---|
+| MySQL + ClickHouse via CDC | `ReplacingMergeTree` on the MySQL key; `FINAL`; daily reconciliation | Replication lag; MySQL schema changes need a CDC plan |
+| User-facing analytics | Tenant-first keys; roll-ups per chart; limits and quotas | Concurrency spikes; noisy tenants |
+| Observability | OpenTelemetry schemas; TTL; tiered storage; text index | Ingest volume and retention cost |
+| Lakehouse | Query Parquet/Iceberg in place; hot data in MergeTree | Slower than local MergeTree for hot paths |
+| AI and LLM apps | Vector index; traces as wide events | Embeddings are large; size storage accordingly |
+
+---
+
+## 20. ClickHouse vs alternatives
+
+ClickHouse is strongest at low-latency analytics on large, fast-arriving data with many concurrent users. Other tools win on deep governance, search relevance or staying inside one database. Decide with a bake-off on your own data, not with vendor benchmarks.
+
+| Option | Best at | Compared with ClickHouse | Choose it when |
+|---|---|---|---|
+| **Snowflake, BigQuery, Redshift, Databricks SQL** | Enterprise data warehousing, governance, broad ecosystem | ClickHouse is typically faster and cheaper for real-time, high-concurrency workloads; prove it with a bake-off | Complex enterprise ELT and BI across many teams, or you're already invested |
+| **Apache Druid, Apache Pinot** | Real-time OLAP for user-facing analytics | Similar goals; ClickHouse has fuller SQL and joins and simpler operations | You already run them, or need their specific ingestion features |
+| **Elasticsearch, OpenSearch** | Search relevance, ranking, text analysis | Columnar compression usually makes ClickHouse cheaper for logs, and it has had GA full-text indexes since 26.2 | Search ranking is the product itself |
+| **PostgreSQL (+ TimescaleDB or Citus), MySQL** | One database for transactions and moderate analytics | ClickHouse is far faster for large scans and aggregations | Data is small enough that one database answers fast enough |
+| **MySQL HeatWave** | Analytics acceleration inside managed MySQL | Ties you to Oracle's managed MySQL; ClickHouse is open source | You must stay inside a single managed MySQL service |
+| **DuckDB, MotherDuck** | Embedded, single-node analytics, notebooks | ClickHouse is built for multi-user servers and continuous ingestion; `chDB` is its embedded form | Local or in-process analytics on files |
+| **StarRocks, Apache Doris** | MPP analytics with strong joins and MySQL protocol support | Direct competitors in the same space | A bake-off shows better results for your queries |
+
+### How to run a fair bake-off
+
+1. Use **your** data at production size and **your** top 20 queries.
+2. Measure p50, p95 and p99 latency **under concurrency**, not single queries.
+3. Include ingestion, updates and deletes, not just reads.
+4. Count operations effort and people, not just the infrastructure bill.
+5. Test failure: kill a node during the load test.
+6. Treat public benchmarks such as [ClickBench](https://benchmark.clickhouse.com) as a starting point only; it's run by ClickHouse.
+
+---
+
+## 21. Cloud vs self-managed, sizing and hardware
+
+Choose ClickHouse Cloud when you want a small platform team and elastic scaling. Self-manage when you need full control of where data lives and have people to run it. BYOC sits in between: the managed service runs inside your own cloud account.
+
+| | ClickHouse Cloud | Self-managed (VMs or Kubernetes) | BYOC (Bring Your Own Cloud) |
+|---|---|---|---|
+| Who operates it | ClickHouse, Inc. | Your team | ClickHouse, Inc., in your cloud account |
+| Storage | Object storage via `SharedMergeTree`, billed on compressed size | Your disks, plus optional S3 tiers | Object storage in your account |
+| Scaling | Vertical and horizontal autoscaling, idle scaling, warehouses | Manual | Managed |
+| High availability | Scale tier spans 2+ availability zones | You build replicas and Keeper | Managed |
+| Extras | ClickPipes, SQL console, managed ClickStack, backups | Full freedom over versions and config | Data stays in your VPC |
+| Cost model | Compute per unit-hour + storage per TB-month + data transfer + ClickPipes | Infrastructure + people | Infrastructure in your account + service fee |
+| Best when | Small platform team, spiky load, fast start | Strict control, steady large workloads, strong ops team | Compliance needs managed service inside your account |
+
+BYOC for AWS is generally available ([2025 roundup](https://clickhouse.com/blog/clickhouse-2025-roundup)).
+
+### ClickHouse Cloud tiers
+
+From the [Cloud tiers page](https://clickhouse.com/docs/products/cloud/features/cloud-tiers) and [pricing page](https://clickhouse.com/pricing):
+
+| Tier | What you get | Good for |
+|---|---|---|
+| **Basic** | Up to 1 TB storage per service, 8–12 GiB memory, 1 availability zone, fixed size; from $66.52 a month | Departmental use cases with small data and no hard reliability needs |
+| **Scale** (recommended) | Unlimited storage, configurable memory, 2+ availability zones, private networking, compute-compute separation, flexible scaling, configurable backups | Production workloads |
+| **Enterprise** | Everything in Scale plus SAML SSO, custom hardware profiles, private regions, compliance features and faster enterprise support | Large, mission-critical, regulated deployments |
+
+New organizations get $300 of credits for 30 days. Storage is billed on compressed data at the same rate in every tier, and prices vary by cloud and region.
+
+### Sizing a self-managed server
+
+- **Disk:** NVMe SSDs for hot data; object storage for cold tiers. Plan for compressed size × replicas, and keep plenty of free space, because a merge writes its new part before deleting the old ones.
+- **CPU:** one query uses many cores at once, so more cores make big scans faster.
+- **Memory:** driven by concurrency, `GROUP BY` sizes and joins more than by total data size. Measure `memory_usage` in `system.query_log` on real queries.
+- **OS:** follow ClickHouse's [usage recommendations](https://clickhouse.com/docs/operations/tips) for the file system, swap, transparent huge pages and CPU scaling.
+- **Kubernetes:** the open-source Altinity ClickHouse Operator is the common choice. Run Keeper as its own StatefulSet.
+- **Start with one node.** Add a replica for availability before you add a shard for size.
+
+---
+
+# 🔴 Level 5 · VP
+
+</script>
+<script type="text/markdown" class="handbook">
+## 22. The business case
+
+Adopt ClickHouse when analytics has become a product problem or a cost problem that MySQL can't solve cheaply. Typical triggers are slow dashboards, reporting load hurting production, customers asking for in-product analytics, and observability bills growing faster than revenue.
+
+### Signals that it's time
+
+| Signal | What you see today | What ClickHouse changes |
+|---|---|---|
+| Analytics hurts production | Reporting queries slow MySQL; replicas lag; timeouts at month-end | Heavy scans move off MySQL entirely |
+| Dashboards are slow | Aggregates over hundreds of millions of rows take seconds to minutes | Interactive, often sub-second queries |
+| Customers want analytics in your product | Per-customer charts are too slow or too costly to serve | High-concurrency, tenant-scoped analytics |
+| Observability spend is climbing | Log and metric bills grow with traffic | High compression, cheap retention, self-host or Cloud |
+| Data is always a day late | Nightly ETL jobs | Streaming ingestion, data fresh in seconds to minutes |
+
+### Where each workload belongs
+
+```mermaid
+quadrantChart
+    title Where each workload belongs
+    x-axis Point lookups and edits --> Large scans and aggregates
+    y-axis Rows change often --> Append-only data
+    quadrant-1 ClickHouse sweet spot
+    quadrant-2 MySQL or Redis
+    quadrant-3 MySQL or Postgres
+    quadrant-4 ClickHouse via CDC
+    Product analytics events: [0.7, 0.88]
+    Logs and traces: [0.76, 0.66]
+    Checkout and payments: [0.3, 0.16]
+    User profile edits: [0.3, 0.38]
+    Order status reporting: [0.72, 0.3]
+    Session lookups by id: [0.28, 0.8]
+```
+
+### When not to adopt
+
+- Your analytics already run fast enough on MySQL or a read replica.
+- Nobody can own it, and you won't pay for the managed service.
+- The workload is mostly single-row reads and writes; that's OLTP.
+- You'd be adding it for one report that a nightly summary table would solve.
+
+### Decision scorecard
+
+Score each line from 1 to 5. The weights are examples; set your own before you score.
+
+| Criterion | Example weight | 1 = stay on MySQL | 5 = strong ClickHouse fit |
+|---|---|---|---|
+| Data volume and growth | 20% | Gigabytes, slow growth | Terabytes, growing monthly |
+| Query shape | 20% | Lookups by id | Scans, aggregations, time series |
+| Latency need | 15% | Overnight reports are fine | Interactive, sub-second |
+| Concurrency | 15% | A few analysts | Hundreds of users or customers at once |
+| Freshness | 10% | Daily | Seconds to minutes |
+| Update pattern | 10% | Rows edited constantly | Append-mostly |
+| Team readiness | 10% | No owner | An owner and on-call, or Cloud |
+
+A weighted score around 4 or higher is a strong signal. Around 3, run a small time-boxed pilot before committing.
+
+### Risk register
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Team treats it like MySQL (OLTP habits) | High at first | Slow, costly cluster | Training, design reviews, the [section 18](#18-production-checklist-and-anti-patterns) checklist |
+| Numbers drift between MySQL and ClickHouse | Medium | Wrong decisions | CDC lag alerts, daily reconciliation of counts and sums |
+| Beta features in critical paths | Medium | Behaviour changes on upgrade | Production on LTS; test upgrades; avoid beta for critical paths |
+| Single node, no replicas | Medium | Outage, data loss | Replicas plus Keeper, or Cloud Scale tier |
+| Cloud bill overruns | Medium | Budget miss | Autoscaling caps, idle scaling, query limits, monthly cost review |
+| One expert holds all the knowledge | High | Bus factor | Runbooks, pairing, shared on-call rotation |
+| Vendor dependence | Low–medium | Lock-in | Apache 2.0 core, standard SQL, a written exit plan |
+
+### Questions to ask your team
+
+1. Which decisions or customer experiences get faster, and by how much?
+2. What are the p95 latency target and peak queries per second?
+3. What's the source of truth, and how do we prove the numbers match?
+4. What will it cost over 12 months, people included, compared with today?
+5. Who's on call, and what are our recovery point and recovery time objectives (RPO, RTO)?
+6. How do we delete a customer's data on request?
+7. If we leave, how do we get our data out?
+
+---
+
+## 23. Cost model and FinOps
+
+ClickHouse cost comes down to compute hours, compressed storage, data transfer and people. Your biggest levers are reading less data per query and storing less data per row.
+
+### What drives the bill
+
+```mermaid
+flowchart LR
+    T["Total monthly cost"] --> C["Compute"]
+    T --> S["Storage"]
+    T --> N["Data transfer"]
+    T --> P["People and tooling"]
+    C --> C1["Queries x data scanned per query"]
+    C --> C2["Ingestion and merges"]
+    C --> C3["Idle capacity"]
+    S --> S1["Raw data / compression ratio"]
+    S --> S2["Retention period"]
+    S --> S3["Replicas and backups"]
+    N --> N1["Internet egress"]
+    N --> N2["Cross-region traffic"]
+```
+
+ClickHouse Cloud bills compute, storage, data transfer (internet egress and cross-region) and ClickPipes. Storage is metered on compressed size, and backups are billed at the storage rate ([billing docs](https://clickhouse.com/docs/manage/billing), [pricing](https://clickhouse.com/pricing)).
+
+### Cost levers
+
+| Lever | Effect | How |
+|---|---|---|
+| Better `ORDER BY` and types | Less data scanned and stored | [Section 8](#8-table-design-order-by-partition-by-and-types) |
+| Codecs | Smaller storage | Measure the compression ratio per column; add `Delta`, `Gorilla`, `ZSTD` |
+| TTL and tiered storage | Storage stops growing forever | Delete or move old data to object storage |
+| Materialized views and projections | Fewer bytes per dashboard query | Pre-aggregate the top query shapes |
+| Query limits and quotas | No runaway queries | `max_execution_time`, `max_memory_usage`, quotas |
+| Idle scaling and autoscaling caps (Cloud) | Pay for active time only | Set minimum and maximum sizes; allow idling |
+| Separate warehouses (Cloud) | Ingestion doesn't force dashboards to over-provision | Compute-compute separation |
+| Approximate functions | Cheaper answers that are good enough | `uniq` instead of `uniqExact`, `quantile` instead of `quantileExact` |
+| Keep compute near data | No egress fees | Same cloud region as your apps and storage |
+
+### TCO worksheet
+
+| Line item | Formula | Your number |
+|---|---|---|
+| Raw data per day | events per day × average row size | |
+| Compressed data per day | raw ÷ your measured compression ratio | |
+| Stored data | compressed per day × retention days × replicas (self-managed) | |
+| Storage cost | stored TB × price per TB-month | |
+| Compute cost | node-hours or Cloud compute units × hourly rate | |
+| Data transfer | egress GB × rate | |
+| People | FTEs × loaded annual cost ÷ 12 | |
+| **Total per month** | Sum of the above | |
+
+> [!TIP]
+> Measure compression on a sample of your real data before you budget; it's the number that swings the result most. ClickHouse cites 10–30× compression for OpenTelemetry data ([ClickStack](https://clickhouse.com/clickstack)).
+
+### Unit economics to track
+
+- Cost per TB ingested
+- Cost per million queries
+- Cost per customer or tenant (for user-facing analytics)
+- Share of compute that sat idle
+
+```sql
+-- Who reads the most data? Bytes read is a good proxy for compute cost.
+SELECT user,
+       count()                              AS queries,
+       formatReadableSize(sum(read_bytes))  AS data_read,
+       round(sum(query_duration_ms) / 3600000, 1) AS query_hours
+FROM system.query_log
+WHERE type = 'QueryFinish' AND event_date >= today() - 30
+GROUP BY user
+ORDER BY sum(read_bytes) DESC;
+```
+
+### FinOps habits
+
+- Tag every Cloud service or cluster with a team and a cost centre.
+- Review the top 10 query shapes by bytes read every month and fix the worst.
+- Review retention every quarter: every month of data kept is a recurring cost.
+- Set budget alerts in Cloud, and autoscaling maximums that match them.
+
+---
+
+## 24. Adoption roadmap, team and governance
+
+Run a 30-day pilot on one painful use case, harden it for production in the next 30 days, and launch and plan the next use cases in the final 30. Gate each phase on evidence, not dates.
+
+### The first 90 days
+
+```mermaid
+timeline
+    title First 90 days with ClickHouse
+    section Pilot
+        Days 1-30 : Pick one painful use case : Load real data : Rebuild the top queries : Benchmark against MySQL
+    section Production-ready
+        Days 31-60 : Live ingestion with CDC or Kafka : Replicas and backups : Monitoring and alerts : Users, roles and quotas
+    section Launch
+        Days 61-90 : Switch the first dashboards or APIs : SLOs and on-call : First cost review : Choose the next two use cases
+```
+
+### Gates between phases
+
+| Gate | Pass when |
+|---|---|
+| End of pilot | Key queries meet the latency target you set up front; results match MySQL within an agreed tolerance; cost estimate approved |
+| Go-live | Restore tested; alerts reach on-call; runbooks written; load test passed at 2× expected peak |
+| Scale-out | SLOs met for 30 days; cost per unit within budget |
+
+### Migrating analytics off MySQL, step by step
+
+1. **Inventory** the slow analytical queries (MySQL slow query log, `performance_schema` statement digests).
+2. **Design** ClickHouse tables: `ORDER BY` from those queries' `WHERE` clauses ([section 8](#8-table-design-order-by-partition-by-and-types)).
+3. **Load history** with `mysql()` or a ClickPipes snapshot.
+4. **Keep it in sync** with CDC ([section 10](#10-getting-data-in)).
+5. **Dual-run** and compare results every day.
+6. **Switch reads** behind a feature flag, one dashboard or endpoint at a time.
+7. **Retire** the MySQL reporting replicas and the old ETL jobs.
+
+```sql
+-- Reconciliation: run the same numbers on both sides
+-- MySQL
+SELECT DATE(created_at) AS d, COUNT(*) AS orders, SUM(amount) AS revenue
+FROM orders
+WHERE created_at >= '2026-11-01'
+GROUP BY d ORDER BY d;
+
+-- ClickHouse (FINAL collapses CDC versions)
+SELECT toDate(created_at) AS d, count() AS orders, sum(amount) AS revenue
+FROM orders FINAL
+WHERE created_at >= '2026-11-01'
+GROUP BY d ORDER BY d;
+```
+
+### Example SLOs
+
+| SLO | Example target |
+|---|---|
+| Dashboard query latency | p95 under 1 second |
+| Data freshness (CDC or stream lag) | p95 under 60 seconds |
+| Availability | 99.9% per month |
+| Ingestion success | 99.99% of batches |
+| Recovery | RPO and RTO written down, and proven by a restore test |
+
+### Team and ownership
+
+| Role | Owns |
+|---|---|
+| Platform or database engineer | Clusters or Cloud services, upgrades, backups, Keeper, security |
+| Data engineer | Ingestion, CDC, table design, materialized views |
+| Analytics engineer | Models (for example `dbt-clickhouse`), metrics definitions, dashboards |
+| Application engineers | Queries in services, client libraries, API latency |
+| Engineering manager or VP | SLOs, budget, roadmap, risk register |
+
+### Governance that keeps it healthy
+
+- Every table has an owner, a TTL and a one-line reason for its `ORDER BY`.
+- Schema changes go through review using the [section 18](#18-production-checklist-and-anti-patterns) checklist.
+- Event producers follow data contracts: a versioned schema per event type.
+- Access is reviewed every quarter; `system.query_log` and `system.session_log` provide the audit trail.
+- Cost is reviewed every month against the unit economics in [section 23](#23-cost-model-and-finops).
+
+### Interview questions for ClickHouse engineers
+
+| Question | A strong answer mentions |
+|---|---|
+| Why is a random UUID a bad first `ORDER BY` column? | No data locality, so the sparse index can't skip granules and compression suffers |
+| What creates a part, and what does `Too many parts` mean? | Every insert makes a part; merges can't keep up with tiny or frequent inserts |
+| How would you model rows that change often? | `ReplacingMergeTree` with a version column; `FINAL` or `argMax` at read time |
+| Explain the `-State` / `-Merge` pattern | Materialized views store partial aggregates; queries finish them with `-Merge` |
+| How do replicas stay in sync? | `ReplicatedMergeTree` coordinated through ClickHouse Keeper |
+| How do you find this week's most expensive queries? | `system.query_log` grouped by `normalized_query_hash`, by bytes read and duration |
+| When would you not use ClickHouse? | OLTP, constant single-row updates, small data, key-value lookups |
+
+### Vendor risk and exit plan
+
+- The core database is open source under Apache 2.0, so you can always self-host.
+- Data moves between self-managed and Cloud with `remoteSecure` or `BACKUP`/`RESTORE` ([billing docs](https://clickhouse.com/docs/manage/billing)).
+- You can export any table to open formats at any time:
+
+```sql
+INSERT INTO FUNCTION s3('https://my-bucket.s3.amazonaws.com/export/events.parquet', '<key_id>', '<secret>', 'Parquet')
+SELECT * FROM events;
+```
+
+---
+
+# 📎 Appendix
+
+## 25. Cheat sheet
+
+### clickhouse-client
+
+```bash
+# Connect to a TLS endpoint (prompts for the password)
+clickhouse-client --host ch.example.com --port 9440 --secure --user analyst --password
+
+# One query, pretty output
+clickhouse-client --query "SELECT count() FROM events" --format PrettyCompact
+
+# Query parameters from the command line
+clickhouse-client --param_tenant=42 --query "SELECT count() FROM events WHERE tenant_id = {tenant:UInt32}"
+
+# Load a CSV file
+clickhouse-client --query "INSERT INTO events FORMAT CSVWithNames" < events.csv
+```
+
+### Table operations
+
+```sql
+SHOW CREATE TABLE events;
+DESCRIBE TABLE events;
+RENAME TABLE events_old TO events_archive;
+EXCHANGE TABLES events AND events_new;        -- atomic swap
+ALTER TABLE events DROP PARTITION 202401;     -- with PARTITION BY toYYYYMM(...)
+ALTER TABLE events DETACH PARTITION 202401;   -- take offline, keep the files
+ALTER TABLE events ATTACH PARTITION 202401;   -- bring back
+TRUNCATE TABLE events;
+OPTIMIZE TABLE events FINAL;                  -- rewrites everything: emergencies only
+```
+
+### Health checks
+
+```sql
+-- Biggest tables
+SELECT database, table,
+       formatReadableSize(sum(bytes_on_disk)) AS size,
+       sum(rows) AS rows,
+       count() AS parts
+FROM system.parts
+WHERE active
+GROUP BY database, table
+ORDER BY sum(bytes_on_disk) DESC
+LIMIT 10;
+
+-- What's running right now
+SELECT query_id, user, elapsed, formatReadableSize(memory_usage) AS memory, substring(query, 1, 100) AS query
+FROM system.processes
+ORDER BY elapsed DESC;
+
+-- Stop one
+KILL QUERY WHERE query_id = '<query_id>';
+
+-- Merges in progress
+SELECT database, table, elapsed, round(progress * 100) AS pct, num_parts,
+       formatReadableSize(total_size_bytes_compressed) AS size
+FROM system.merges;
+
+-- Disk space
+SELECT name, path, formatReadableSize(free_space) AS free, formatReadableSize(total_space) AS total
+FROM system.disks;
+
+-- Most frequent errors since the server started
+SELECT name, value AS count, last_error_time, last_error_message
+FROM system.errors
+ORDER BY value DESC
+LIMIT 10;
+```
+
+### Session settings you'll type often
+
+```sql
+SET mutations_sync = 1;              -- wait for ALTER UPDATE/DELETE
+SET max_execution_time = 60;         -- seconds
+SET max_memory_usage = 10000000000;  -- about 10 GB
+SET use_query_cache = 1;             -- cache identical SELECTs
+SET async_insert = 1, wait_for_async_insert = 1;  -- server-side batching (default from 26.3)
+```
+
+---
+
+## 26. Glossary
+
+| Term | Meaning |
+|---|---|
+| **OLAP / OLTP** | Analytical processing (big scans and aggregates) vs transaction processing (small reads and writes) |
+| **Column store** | Storage that keeps each column's values together instead of each row's |
+| **MergeTree** | ClickHouse's main family of table engines |
+| **Part** | An immutable chunk of a table on disk, made by an insert or a merge |
+| **Merge** | Background combining of parts; where dedup and roll-ups happen |
+| **Granule** | The smallest unit of reading, 8,192 rows by default |
+| **Sparse primary index** | One index entry per granule, built from the `ORDER BY` |
+| **Mark** | Pointer from a granule to its offset inside a column file |
+| **Partition** | Parts grouped by the `PARTITION BY` value; used for data management |
+| **Mutation** | A background rewrite of parts for `ALTER … UPDATE/DELETE` |
+| **Patch part** | The small part a lightweight `UPDATE` writes with only changed values |
+| **Skip index** | A per-block summary (min/max, bloom filter, text, vector) used to skip data |
+| **Projection** | An extra sorted or pre-aggregated copy of a table, kept inside the table |
+| **Materialized view** | An insert trigger that transforms new rows into another table |
+| **Refreshable materialized view** | A view that reruns its query on a schedule |
+| **Dictionary** | An in-memory key-value lookup, often loaded from MySQL or another source |
+| **Replica / shard** | A copy of data for availability / a slice of data for scale |
+| **ClickHouse Keeper** | The coordination service for replication, compatible with ZooKeeper |
+| **Distributed table** | A table that fans queries and inserts out to shards |
+| **SharedMergeTree** | ClickHouse Cloud's engine with data in object storage |
+| **Warehouse** | A Cloud compute group sharing the same storage (compute-compute separation) |
+| **ClickPipes** | ClickHouse Cloud's managed ingestion (Kafka, S3, MySQL and Postgres CDC, and more) |
+| **ClickStack** | ClickHouse's open-source observability stack |
+| **CDC** | Change data capture: streaming a database's inserts, updates and deletes |
+| **TTL** | A rule that deletes, moves or recompresses data by age |
+| **LTS** | Long-term support release (x.3 and x.8 each year) |
+
+---
+
+## 27. Further reading
+
+**Official documentation**
+
+- [ClickHouse docs home](https://clickhouse.com/docs)
+- [Changelog](https://clickhouse.com/docs/whats-new/changelog)
+- Best practices: [insert strategy](https://clickhouse.com/docs/best-practices/selecting-an-insert-strategy) · [primary key](https://clickhouse.com/docs/best-practices/choosing-a-primary-key) · [partitioning key](https://clickhouse.com/docs/best-practices/choosing-a-partitioning-key) · [data types](https://clickhouse.com/docs/best-practices/select-data-types) · [joins](https://clickhouse.com/docs/best-practices/minimize-optimize-joins)
+- Updates and deletes: [strategies overview](https://clickhouse.com/docs/updating-data/overview) · [UPDATE](https://clickhouse.com/docs/sql-reference/statements/update) · [DELETE](https://clickhouse.com/docs/sql-reference/statements/delete) · [ALTER UPDATE](https://clickhouse.com/docs/sql-reference/statements/alter/update)
+- Engines: [ReplacingMergeTree](https://clickhouse.com/docs/engines/table-engines/mergetree-family/replacingmergetree) · [CoalescingMergeTree](https://clickhouse.com/docs/engines/table-engines/mergetree-family/coalescingmergetree) · [database engines](https://clickhouse.com/docs/engines/database-engines)
+- Features: [JSON type](https://clickhouse.com/docs/sql-reference/data-types/newjson) · [text indexes](https://clickhouse.com/docs/engines/table-engines/mergetree-family/textindexes) · [vector search](https://clickhouse.com/docs/engines/table-engines/mergetree-family/annindexes) · [refreshable materialized views](https://clickhouse.com/docs/materialized-view/refreshable-materialized-view) · [workload scheduling](https://clickhouse.com/docs/operations/workload-scheduling)
+- Operations: [Docker install](https://clickhouse.com/docs/install/docker) · [MergeTree part limits](https://clickhouse.com/docs/reference/settings/merge-tree-settings/parts-to) · [usage recommendations](https://clickhouse.com/docs/operations/tips)
+
+**Clients**
+
+- [Node.js client docs](https://clickhouse.com/docs/integrations/language-clients/js) · [clickhouse-js on GitHub](https://github.com/ClickHouse/clickhouse-js)
+- [Go client docs](https://clickhouse.com/docs/integrations/language-clients/go) · [clickhouse-go on GitHub](https://github.com/ClickHouse/clickhouse-go)
+
+**Cloud, ingestion and observability**
+
+- [Cloud tiers](https://clickhouse.com/docs/products/cloud/features/cloud-tiers) · [pricing](https://clickhouse.com/pricing) · [billing](https://clickhouse.com/docs/manage/billing)
+- [MySQL CDC for ClickPipes is generally available](https://clickhouse.com/blog/mysql-cdc-connector-for-clickpipes-is-now-generally-available)
+- [ClickStack overview](https://clickhouse.com/docs/clickstack/overview)
+
+**Release notes and benchmarks**
+
+- [ClickHouse 26.3 release: async inserts on by default](https://clickhouse.com/blog/clickhouse-release-26-03)
+- [What's new in ClickHouse: 2025 roundup](https://clickhouse.com/blog/clickhouse-2025-roundup)
+- [ClickBench](https://benchmark.clickhouse.com) (run by ClickHouse; use your own data for decisions)
+</script>
+</body>
+</html>
