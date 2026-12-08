@@ -194,6 +194,9 @@
     .card:nth-child(10) { animation-delay: .78s; }
     .card:nth-child(11) { animation-delay: .85s; }
     .card:nth-child(12) { animation-delay: .92s; }
+    .card:nth-child(13) { animation-delay: .99s; }
+    .card:nth-child(14) { animation-delay: 1.06s; }
+    .card:nth-child(15) { animation-delay: 1.13s; }
 
     .card:hover {
       transform: translateY(-6px) scale(1.02);
@@ -491,6 +494,21 @@
         </div>
       </a>
 
+      <a href="nats.html" class="card" data-accent="blue">
+        <div class="card-top">
+          <div class="icon">&#x1F680;</div>
+          <span class="tag">Messaging</span>
+        </div>
+        <div class="card-body">
+          <div class="label">NATS</div>
+          <div class="desc">Core NATS, JetStream, KV &amp; comparisons with Kafka and Redis</div>
+        </div>
+        <div class="card-footer">
+          <span class="explore-text">Explore</span>
+          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </div>
+      </a>
+
       <a href="elastic-search.html" class="card" data-accent="yellow">
         <div class="card-top">
           <div class="icon">&#x1F50D;</div>
@@ -499,6 +517,21 @@
         <div class="card-body">
           <div class="label">Elastic Search</div>
           <div class="desc">Full-text search, analytics & distributed indexing</div>
+        </div>
+        <div class="card-footer">
+          <span class="explore-text">Explore</span>
+          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </div>
+      </a>
+
+      <a href="clickhouse.html" class="card" data-accent="cyan">
+        <div class="card-top">
+          <div class="icon">&#x1F4CA;</div>
+          <span class="tag">Analytics</span>
+        </div>
+        <div class="card-body">
+          <div class="label">ClickHouse</div>
+          <div class="desc">Column-oriented OLAP database from basics to VP decisions</div>
         </div>
         <div class="card-footer">
           <span class="explore-text">Explore</span>
@@ -521,7 +554,22 @@
         </div>
       </a>
 
-      <!-- ===== Rest ===== -->
+      <!-- ===== Systems & Rest ===== -->
+
+      <a href="movie_booking.html" class="card" data-accent="red">
+        <div class="card-top">
+          <div class="icon">&#x1F3AC;</div>
+          <span class="tag">System Design</span>
+        </div>
+        <div class="card-body">
+          <div class="label">Movie Ticket Booking</div>
+          <div class="desc">Distributed Go system — locks, saga, outbox, gRPC &amp; Kafka</div>
+        </div>
+        <div class="card-footer">
+          <span class="explore-text">Explore</span>
+          <span class="arrow-line"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </div>
+      </a>
 
       <a href="graphql.html" class="card" data-accent="pink">
         <div class="card-top">
